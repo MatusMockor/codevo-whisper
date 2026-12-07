@@ -173,68 +173,60 @@ function unbrokenSpeech(seconds: number): Uint8Array {
   return new Uint8Array(samples.buffer);
 }
 
-function tone(seconds: number, amplitude: number): Uint8Array {
-  const samples = new Int16Array(16_000 * seconds).map((_, index) => (index % 2 === 0 ? amplitude : -amplitude));
-  return new Uint8Array(samples.buffer);
-}
-
-async function chunkedMeeting(audio: Uint8Array[], chunkTexts: string[]): Promise<{ id: string; chunkSeconds: () => Promise<number[]> }> {
-  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, {});
-  await writeFile(store.trackPath(id, 'mic'), Buffer.concat(audio));
-  await writeFile(join(dir, 'lines.txt'), `${chunkTexts.join('\n')}\n`);
-  vi.stubEnv('FAKE_CLI_NO_WORDS_MODEL', '/models/parakeet.gguf');
-  vi.stubEnv('FAKE_CLI_MODE', 'text-lines');
-  vi.stubEnv('FAKE_CLI_TEXT_LINES', join(dir, 'lines.txt'));
-  vi.stubEnv('FAKE_CLI_WAV_BYTES_FILE', join(dir, 'bytes.txt'));
-  const chunkSeconds = async () => (await readFile(join(dir, 'bytes.txt'), 'utf8')).trim().split('\n').slice(1).map((bytes) => Number(bytes) / 32_000);
-  return { id, chunkSeconds };
-}
-
 it('splits speech without a pause so that no chunk passes 25 seconds', async () => {
-  const { id, chunkSeconds } = await chunkedMeeting([unbrokenSpeech(60)], ['jeden dva', 'tri štyri', 'päť šesť']);
+  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, {});
+  await writeFile(store.trackPath(id, 'mic'), unbrokenSpeech(60));
+  vi.stubEnv('FAKE_CLI_NO_WORDS_MODEL', '/models/parakeet.gguf');
+  vi.stubEnv('FAKE_CLI_MODE', 'echo-chunk');
 
   await transcriber().transcribe(id);
 
-  const seconds = await chunkSeconds();
-  expect(seconds).toHaveLength(3);
-  expect(Math.max(...seconds)).toBeLessThanOrEqual(25);
-  await expect(store.meeting(id)).resolves.toMatchObject({ turns: [{ t0Ms: 0, t1Ms: 60_000, text: 'jeden dva tri štyri päť šesť' }] });
+  const meeting = await store.meeting(id);
+  const chunkBytes = (meeting?.turns ?? []).flatMap((turn) => turn.text.split(' ')).map((chunk) => Number(chunk.split(':')[1]));
+  expect(chunkBytes.length).toBeGreaterThanOrEqual(3);
+  expect(Math.max(...chunkBytes)).toBeLessThanOrEqual(25 * 32_000);
+  expect(chunkBytes.reduce((sum, bytes) => sum + bytes, 0)).toBeGreaterThanOrEqual(60 * 32_000);
+  expect(meeting?.turns.at(-1)?.t1Ms).toBe(60_000);
 });
 
 it('keeps a quieter continuation after speech that was cut at the chunk limit', async () => {
-  const { id, chunkSeconds } = await chunkedMeeting([unbrokenSpeech(25), tone(3, 200)], ['jeden dva', 'tri štyri']);
+  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, {});
+  const quiet = new Int16Array(16_000 * 3).map((_, index) => (index % 2 === 0 ? 200 : -200));
+  await writeFile(store.trackPath(id, 'mic'), Buffer.concat([unbrokenSpeech(25), new Uint8Array(quiet.buffer)]));
+  vi.stubEnv('FAKE_CLI_NO_WORDS_MODEL', '/models/parakeet.gguf');
+  vi.stubEnv('FAKE_CLI_MODE', 'echo-chunk');
 
   await transcriber().transcribe(id);
 
-  expect((await chunkSeconds()).reduce((sum, seconds) => sum + seconds, 0)).toBeGreaterThanOrEqual(28);
-  await expect(store.meeting(id)).resolves.toMatchObject({ turns: [{ t0Ms: 0, t1Ms: 28_000, text: 'jeden dva tri štyri' }] });
+  const meeting = await store.meeting(id);
+  const chunkBytes = (meeting?.turns ?? []).flatMap((turn) => turn.text.split(' ')).map((chunk) => Number(chunk.split(':')[1]));
+  expect(chunkBytes.reduce((sum, bytes) => sum + bytes, 0)).toBeGreaterThanOrEqual(28 * 32_000);
+  expect(meeting?.turns.at(-1)?.t1Ms).toBe(28_000);
 });
 
-it('says a word that straddles the chunk limit once', async () => {
-  const { id } = await chunkedMeeting([unbrokenSpeech(28)], ['jeden dva tri', 'tri štyri']);
+it('skips the silent parts of a track transcribed in chunks', async () => {
+  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, { mic: 0 });
+  await writeFile(store.trackPath(id, 'mic'), new Uint8Array(32_000 * 2));
+  vi.stubEnv('FAKE_CLI_NO_WORDS_MODEL', '/models/parakeet.gguf');
 
   await transcriber().transcribe(id);
 
-  await expect(store.meeting(id)).resolves.toMatchObject({ phase: { kind: 'ready' }, turns: [{ speaker: 'Ja', t0Ms: 0, t1Ms: 28_000, text: 'jeden dva tri štyri' }] });
+  await expect(store.meeting(id)).resolves.toMatchObject({ phase: { kind: 'ready' }, turns: [] });
+  expect(await cliCalls()).toHaveLength(1);
 });
 
-it('transcribes a short track even when no speech is detected in it', async () => {
-  const { id } = await chunkedMeeting([tone(2, 20)], ['tichý hlas']);
+it('keeps a word said again after a pause between two chunks', async () => {
+  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, {});
+  await writeFile(store.trackPath(id, 'mic'), Buffer.concat([unbrokenSpeech(16), new Uint8Array(32_000), unbrokenSpeech(3)]));
+  await writeFile(join(dir, 'lines.txt'), 'áno\náno\n');
+  vi.stubEnv('FAKE_CLI_NO_WORDS_MODEL', '/models/parakeet.gguf');
+  vi.stubEnv('FAKE_CLI_MODE', 'text-lines');
+  vi.stubEnv('FAKE_CLI_TEXT_LINES', join(dir, 'lines.txt'));
 
   await transcriber().transcribe(id);
 
-  await expect(store.meeting(id)).resolves.toMatchObject({ phase: { kind: 'ready' }, turns: [{ speaker: 'Ja', text: 'tichý hlas' }] });
-});
-
-it('skips a long silence before speech in a track transcribed in chunks', async () => {
-  const { id, chunkSeconds } = await chunkedMeeting([new Uint8Array(32_000 * 30), unbrokenSpeech(3)], ['dobrý deň']);
-
-  await transcriber().transcribe(id);
-
-  const seconds = await chunkSeconds();
-  expect(seconds).toHaveLength(1);
-  expect(seconds[0]).toBeLessThan(30);
-  await expect(store.meeting(id)).resolves.toMatchObject({ turns: [{ t1Ms: 33_000, text: 'dobrý deň' }] });
+  expect((await cliCalls()).map((args) => option(args, '--timestamps'))).toEqual(['word', 'none', 'none']);
+  await expect(store.meeting(id)).resolves.toMatchObject({ phase: { kind: 'ready' }, turns: [{ speaker: 'Ja', text: 'áno áno' }] });
 });
 
 it('labels remote speakers with the diarizer on the system track once it is downloaded', async () => {

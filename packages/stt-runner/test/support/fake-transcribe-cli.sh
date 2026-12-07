@@ -20,10 +20,6 @@ if [[ -n "${FAKE_CLI_ARGS_FILE:-}" ]]; then
   printf -- '--\n' >> "$FAKE_CLI_ARGS_FILE"
 fi
 
-if [[ -n "${FAKE_CLI_WAV_BYTES_FILE:-}" ]]; then
-  od -An -t u4 -j 40 -N 4 "$wav" | tr -d ' ' >> "$FAKE_CLI_WAV_BYTES_FILE"
-fi
-
 if [[ -n "${FAKE_CLI_FAIL_MODEL:-}" && "$model" == "$FAKE_CLI_FAIL_MODEL" ]]; then
   echo "model load failed" >&2
   exit 3

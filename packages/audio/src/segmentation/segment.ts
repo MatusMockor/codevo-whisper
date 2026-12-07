@@ -10,7 +10,6 @@ export type Segment = {
   followsVoicedHardCut: boolean;
 };
 
-export function isWorthTranscribing(segment: Segment): boolean {
-  const onlySegment = segment.id === 0 && segment.reason === 'end';
-  return segment.voiced || segment.followsVoicedHardCut || onlySegment;
+export function mayHoldSpeech(segment: Segment): boolean {
+  return segment.voiced || segment.followsVoicedHardCut;
 }
