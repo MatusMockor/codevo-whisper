@@ -20,6 +20,10 @@ if [[ -n "${FAKE_CLI_ARGS_FILE:-}" ]]; then
   printf -- '--\n' >> "$FAKE_CLI_ARGS_FILE"
 fi
 
+if [[ -n "${FAKE_CLI_WAV_BYTES_FILE:-}" ]]; then
+  od -An -t u4 -j 40 -N 4 "$wav" | tr -d ' ' >> "$FAKE_CLI_WAV_BYTES_FILE"
+fi
+
 if [[ -n "${FAKE_CLI_FAIL_MODEL:-}" && "$model" == "$FAKE_CLI_FAIL_MODEL" ]]; then
   echo "model load failed" >&2
   exit 3
@@ -42,6 +46,11 @@ fi
 case "${FAKE_CLI_MODE:-text}" in
   text)
     printf '  %s \n' "${FAKE_CLI_TEXT:-ahoj svet}" > "$output"
+    ;;
+  text-lines)
+    call=$(( $(cat "$FAKE_CLI_TEXT_LINES.calls" 2>/dev/null || echo 0) + 1 ))
+    echo "$call" > "$FAKE_CLI_TEXT_LINES.calls"
+    sed -n "${call}p" "$FAKE_CLI_TEXT_LINES" > "$output"
     ;;
   model-language)
     printf '%s:%s\n' "$(basename "$model" .gguf)" "$language" > "$output"

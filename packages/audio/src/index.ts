@@ -6,7 +6,7 @@ export { DEFAULT_VAD_CONFIG, type VadConfig, validateVadConfig } from './vad/vad
 export type { VadFrame } from './vad/vad-frame';
 export type { VoiceActivityDetector } from './vad/voice-activity-detector';
 export type { Pause } from './segmentation/pause';
-export { mayHoldSpeech, type CutReason, type Segment } from './segmentation/segment';
+export { isWorthTranscribing, type CutReason, type Segment } from './segmentation/segment';
 export { DEFAULT_SEGMENT_CONFIG, MIN_HARD_CUT_LEAD_IN_MS, type SegmentConfig, validateSegmentConfig } from './segmentation/segment-config';
 export { Segmenter } from './segmentation/segmenter';
 export { removeBoundaryDuplicates, resolveBoundary } from './dedup/resolve-boundary';
