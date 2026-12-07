@@ -6,7 +6,18 @@ const turn = (speaker: string, t0Ms: number, t1Ms: number): Turn => ({ speaker, 
 
 describe('speakerTone', () => {
   it('gives the recording person, every numbered speaker and the rest of the call their own tone', () => {
-    expect(['Ja', 'Hovoriaci 1', 'Hovoriaci 2', 'Hovoriaci 3', 'Hovoriaci 4', 'Ostatní', 'Neznámy'].map(speakerTone)).toEqual([1, 2, 3, 4, 5, 0, 0]);
+    const numbered = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `Hovoriaci ${n}`);
+
+    expect(['Ja', ...numbered, 'Ostatní', 'Neznámy'].map(speakerTone)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 0]);
+  });
+
+  it('gives eight remote speakers eight lanes in speaker order', () => {
+    const turns = [8, 7, 6, 5, 4, 3, 2, 1].map((n, index) => turn(`Hovoriaci ${n}`, index * 1_000, (index + 1) * 1_000));
+
+    const { lanes } = speakerTimeline(turns, 8_000);
+
+    expect(lanes.map((lane) => lane.speaker)).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `Hovoriaci ${n}`));
+    expect(new Set(lanes.map((lane) => lane.tone)).size).toBe(8);
   });
 });
 
