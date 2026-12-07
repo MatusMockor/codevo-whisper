@@ -1,5 +1,5 @@
 FROM debian:trixie-slim AS engine
-ARG TRANSCRIBE_COMMIT=8facde6fcd8fb9caa585a5788ab450df6e8ec7db
+ARG TRANSCRIBE_COMMIT=fcdf11ce393741db1bf7a84c9d3b6d74c6684866
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates git cmake ninja-build g++ libvulkan-dev glslc spirv-headers libopenblas-dev \
   && rm -rf /var/lib/apt/lists/*

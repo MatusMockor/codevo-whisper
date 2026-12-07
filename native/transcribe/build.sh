@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 REPO_URL="https://github.com/handy-computer/transcribe.cpp.git"
-COMMIT="8facde6fcd8fb9caa585a5788ab450df6e8ec7db"
+COMMIT="fcdf11ce393741db1bf7a84c9d3b6d74c6684866"
 
 arch="${1:-$(uname -m)}"
 case "$arch" in
