@@ -10,7 +10,7 @@ import { turnLine, type Turn } from '../src/shared/meetings';
 import { completion, json, startFakeLlmServer, type FakeLlmServer } from './fake-llm-server';
 import { RecordingLogger } from './recording-logger';
 
-const NOTES = '## Zhrnutie\n\nTím sa dohodol na termíne.\n\n## Úlohy\n\n- Poslať ponuku (zodpovedný: Ja, termín: neurčený)';
+const NOTES = '## Zhrnutie\n\nDohodli sme sa na termíne.\n\n## Úlohy\n\n- Pošlem ponuku.';
 const TURNS: Turn[] = [
   { speaker: 'Ja', t0Ms: 0, t1Ms: 2_000, text: 'Dobrý deň, poďme na termín.' },
   { speaker: 'Hovoriaci 1', t0Ms: 65_400, t1Ms: 70_000, text: 'Piatok nám vyhovuje.' },
@@ -81,9 +81,9 @@ async function fixture(name: (typeof FIXTURES)[number]): Promise<NotesFixture> {
 async function promptFor(name: (typeof FIXTURES)[number], language: 'sk' | 'en' | null): Promise<{ system: string; user: string }> {
   const fake = await startFakeLlmServer((_request, response) => json(response, 200, completion(NOTES)));
   try {
-    const { title, durationMs, turns } = await fixture(name);
+    const { durationMs, turns } = await fixture(name);
     const { store, id } = await readyMeeting(turns);
-    await store.update(id, { title, durationMs, language });
+    await store.update(id, { durationMs, language });
     await notesFor(store, endpoint(fake)).generate(id);
     const [system, user] = sentMessages(fake);
     return { system: system?.content ?? '', user: user?.content ?? '' };
@@ -108,7 +108,7 @@ it.each(FIXTURES)('gives the model one language rule for the %s transcript', asy
   expect(inMeetingLanguage.system).toContain('English');
   expect(inMeetingLanguage.system).not.toMatch(/language of the transcript/i);
   expect(inTranscriptLanguage.system).toMatch(/language of the transcript/i);
-  expect(inTranscriptLanguage.system).not.toMatch(/meeting language|English|Slovak\b/);
+  expect(inTranscriptLanguage.system).not.toMatch(/meeting language|language of this meeting|English/);
 });
 
 it('tells the model that "Ja" and "Ostatní" are labels and never names', async () => {
