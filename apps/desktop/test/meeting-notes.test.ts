@@ -1,11 +1,12 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { serverProvider, type ChatMessage, type LlmEndpoint } from '../src/main/ai/llm-client';
 import { MeetingNotes } from '../src/main/meetings/meeting-notes';
 import { MeetingStore } from '../src/main/meetings/meeting-store';
-import type { Turn } from '../src/shared/meetings';
+import { turnLine, type Turn } from '../src/shared/meetings';
 import { completion, json, startFakeLlmServer, type FakeLlmServer } from './fake-llm-server';
 import { RecordingLogger } from './recording-logger';
 
@@ -69,18 +70,53 @@ it('stores the notes from one completion over the meeting header and one line pe
   await expect(store.meeting(id)).resolves.toMatchObject({ notes: NOTES, notesPending: false, notesError: null });
 });
 
-it('tells the model the meeting language when the meeting has one', async () => {
-  server = await startFakeLlmServer((_request, response) => json(response, 200, completion(NOTES)));
-  const { store, id } = await readyMeeting();
-  const notes = notesFor(store, endpoint(server));
+const FIXTURES = ['informal-call', 'work-meeting', 'five-speakers'] as const;
 
-  await notes.generate(id);
-  await store.update(id, { language: 'sk' });
-  await notes.generate(id);
+type NotesFixture = { title: string; durationMs: number; turns: Turn[] };
 
-  const systems = server.requests.map((request) => (JSON.parse(request.body) as { messages: ChatMessage[] }).messages[0]?.content ?? '');
-  expect(systems[0]).not.toContain('The meeting language is');
-  expect(systems[1]).toContain('The meeting language is Slovak. Write the notes in it.');
+async function fixture(name: (typeof FIXTURES)[number]): Promise<NotesFixture> {
+  return JSON.parse(await readFile(fileURLToPath(new URL(`./fixtures/notes/${name}.json`, import.meta.url)), 'utf8')) as NotesFixture;
+}
+
+async function promptFor(name: (typeof FIXTURES)[number], language: 'sk' | 'en' | null): Promise<{ system: string; user: string }> {
+  const fake = await startFakeLlmServer((_request, response) => json(response, 200, completion(NOTES)));
+  try {
+    const { title, durationMs, turns } = await fixture(name);
+    const { store, id } = await readyMeeting(turns);
+    await store.update(id, { title, durationMs, language });
+    await notesFor(store, endpoint(fake)).generate(id);
+    const [system, user] = sentMessages(fake);
+    return { system: system?.content ?? '', user: user?.content ?? '' };
+  } finally {
+    await fake.close();
+  }
+}
+
+it.each(FIXTURES)('sends the %s transcript whole and asks for the four headings', async (name) => {
+  const { turns } = await fixture(name);
+
+  const { system, user } = await promptFor(name, 'sk');
+
+  expect(user.split('\n').slice(-turns.length)).toEqual(turns.map(turnLine));
+  for (const heading of ['## Zhrnutie', '## Rozhodnutia', '## Otvorené otázky', '## Úlohy']) expect(system).toContain(heading);
+});
+
+it.each(FIXTURES)('gives the model one language rule for the %s transcript', async (name) => {
+  const inMeetingLanguage = await promptFor(name, 'en');
+  const inTranscriptLanguage = await promptFor(name, null);
+
+  expect(inMeetingLanguage.system).toContain('English');
+  expect(inMeetingLanguage.system).not.toMatch(/language of the transcript/i);
+  expect(inTranscriptLanguage.system).toMatch(/language of the transcript/i);
+  expect(inTranscriptLanguage.system).not.toMatch(/meeting language|English|Slovak\b/);
+});
+
+it('tells the model that "Ja" and "Ostatní" are labels and never names', async () => {
+  const { system } = await promptFor('informal-call', 'sk');
+
+  expect(system).toContain('"Ja" and "Ostatní" are labels, never names');
+  expect(system).not.toContain('Call people by the speaker names');
+  expect(system).not.toMatch(/(zodpovedn\S*|vlastník):? (Ja|Ostatní)\b/);
 });
 
 it('marks the meeting while notes are generated and runs one generation per meeting at a time', async () => {

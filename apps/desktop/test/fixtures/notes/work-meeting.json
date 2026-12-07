@@ -1,0 +1,32 @@
+{
+  "title": "Týždenný status e-shopu",
+  "durationMs": 372000,
+  "turns": [
+    { "speaker": "Ja", "t0Ms": 0, "t1Ms": 9000, "text": "Dobre, poďme na to. Dnes potrebujeme prejsť tri veci: nový košík, výpadok platieb z utorka a čo ide do vydania pred Vianocami." },
+    { "speaker": "Hovoriaci 1", "t0Ms": 9500, "t1Ms": 24000, "text": "Tak ja začnem košíkom. Frontend je hotový, čakáme už len na endpoint pre zľavové kódy. Bez neho to vieme pustiť, ale zľavy by sa počítali až v objednávke, čo je také nešťastné." },
+    { "speaker": "Hovoriaci 2", "t0Ms": 24500, "t1Ms": 38000, "text": "Endpoint mám rozrobený, zdržal ma ten výpadok. Reálne ho dokončím v stredu, vo štvrtok ráno to môže ísť na staging." },
+    { "speaker": "Ja", "t0Ms": 38500, "t1Ms": 49000, "text": "Čiže košík nepúšťame bez zliav. Počkáme na stredu a vo štvrtok to otestujeme na stagingu, súhlasíte?" },
+    { "speaker": "Hovoriaci 1", "t0Ms": 49500, "t1Ms": 53000, "text": "Áno, to dáva zmysel." },
+    { "speaker": "Hovoriaci 2", "t0Ms": 53500, "t1Ms": 56000, "text": "Súhlasím." },
+    { "speaker": "Ja", "t0Ms": 56500, "t1Ms": 64000, "text": "Fajn. Tak ten výpadok. Čo sa vlastne v utorok stalo?" },
+    { "speaker": "Hovoriaci 2", "t0Ms": 64500, "t1Ms": 88000, "text": "Platobnej bráne vypršal certifikát na webhookoch. Platby prešli, ale my sme nedostali potvrdenie, takže asi štyridsať objednávok ostalo visieť ako nezaplatené. Trvalo to od desiatej do pol dvanástej. Certifikát som vymenil a objednávky som ručne spároval." },
+    { "speaker": "Hovoriaci 1", "t0Ms": 88500, "t1Ms": 98000, "text": "Zákazníci nám písali na podporu, bolo toho okolo pätnásť mailov. Všetkým sme odpovedali, nikto nechcel vrátiť peniaze." },
+    { "speaker": "Ja", "t0Ms": 98500, "t1Ms": 110000, "text": "Dobre. Ako zabezpečíme, aby sa to nezopakovalo? Ten certifikát vyprší znova o rok a nikto si to nebude pamätať." },
+    { "speaker": "Hovoriaci 2", "t0Ms": 110500, "t1Ms": 126000, "text": "Pridám kontrolu do monitoringu, ktorá upozorní tridsať dní pred vypršaním. To je na hodinu práce, spravím to do piatku." },
+    { "speaker": "Ja", "t0Ms": 126500, "t1Ms": 138000, "text": "Super. A ja napíšem krátke zhrnutie výpadku pre vedenie, pošlem to zajtra. Potrebujem od teba presné časy a počet objednávok." },
+    { "speaker": "Hovoriaci 2", "t0Ms": 138500, "t1Ms": 142000, "text": "Pošlem ti to dnes poobede." },
+    { "speaker": "Ja", "t0Ms": 142500, "t1Ms": 155000, "text": "Ďakujem. Posledná vec, vianočné vydanie. Chceme tam košík, darčekové poukazy a nový filter v kategóriách. Stíhame všetko?" },
+    { "speaker": "Hovoriaci 1", "t0Ms": 155500, "t1Ms": 176000, "text": "Košík áno, ak bude endpoint v stredu. Poukazy sú hotové a otestované. Filter by som úprimne nechala na január, dizajn ešte nie je schválený a nechcem to šiť horúcou ihlou." },
+    { "speaker": "Hovoriaci 2", "t0Ms": 176500, "t1Ms": 186000, "text": "Ja som za. Radšej menšie vydanie, ktoré funguje. A posledný deň, kedy by som nasadzoval, je pätnásty december." },
+    { "speaker": "Ja", "t0Ms": 186500, "t1Ms": 199000, "text": "Dobre, filter ide na január. Vydanie bude košík a poukazy, nasadzujeme najneskôr pätnásteho. Po pätnástom už len opravy chýb." },
+    { "speaker": "Hovoriaci 1", "t0Ms": 199500, "t1Ms": 214000, "text": "Ešte jedna vec k poukazom. Nevieme, či majú platiť aj na zľavnený tovar. Obchod sa k tomu nevyjadril a ja to potrebujem vedieť do pondelka, inak to nestihnem upraviť." },
+    { "speaker": "Ja", "t0Ms": 214500, "t1Ms": 224000, "text": "To musí rozhodnúť Zuzana z obchodu. Spýtam sa jej dnes, ale neviem, či je tento týždeň v práci." },
+    { "speaker": "Hovoriaci 2", "t0Ms": 224500, "t1Ms": 238000, "text": "A čo záťažový test pred Vianocami? Minulý rok nám to na Black Friday spadlo. Mali by sme ho spraviť, len neviem, kto na to má čas." },
+    { "speaker": "Ja", "t0Ms": 238500, "t1Ms": 249000, "text": "To je dobrá otázka. Dnes to nevyriešime, dajme si to na budúci status, dovtedy si každý pozrie, koľko má času." },
+    { "speaker": "Hovoriaci 1", "t0Ms": 249500, "t1Ms": 253000, "text": "Okej." },
+    { "speaker": "Ja", "t0Ms": 253500, "t1Ms": 262000, "text": "Tak to je odo mňa všetko. Má ešte niekto niečo?" },
+    { "speaker": "Hovoriaci 2", "t0Ms": 262500, "t1Ms": 266000, "text": "Ja nie." },
+    { "speaker": "Hovoriaci 1", "t0Ms": 266500, "t1Ms": 269000, "text": "Ani ja, ďakujem." },
+    { "speaker": "Ja", "t0Ms": 269500, "t1Ms": 273000, "text": "Ďakujem, majte sa." }
+  ]
+}
