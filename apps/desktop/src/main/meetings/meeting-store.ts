@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { isMeetingId, MEETING_DATE, type Meeting, type MeetingPhase, type MeetingSummary, type MeetingTrack, type NotesFailure, type SystemAudio, type Turn } from '../../shared/meetings';
+import { isDictationLanguage, type DictationLanguage } from '../../shared/dictation-languages';
+import { isMeetingId, MEETING_DATE, MEETING_LANGUAGE_NOTES, type Meeting, type MeetingPhase, type MeetingSummary, type MeetingTrack, type MeetingTranscription, type NotesFailure, type SystemAudio, type Turn } from '../../shared/meetings';
 import { PCM_BYTES_PER_SECOND } from '../../shared/pcm';
 import { writeFileAtomic } from '../fs/atomic-write';
 import { readOptionalFile } from '../fs/read-optional-file';
@@ -14,9 +15,9 @@ export type TrackInfo = { startOffsetMs: number };
 
 export type MeetingRecord = MeetingSummary & { tracks: Record<MeetingTrack, TrackInfo | null> };
 
-export type MeetingPatch = Partial<Pick<MeetingRecord, 'phase' | 'durationMs' | 'systemAudio' | 'systemAudioNote' | 'tracks' | 'notesPending' | 'notesError'>>;
+export type MeetingPatch = Partial<Pick<MeetingRecord, 'phase' | 'durationMs' | 'systemAudio' | 'systemAudioNote' | 'tracks' | 'notesPending' | 'notesError' | 'language'>>;
 
-export type NewMeeting = { startedAt: number; systemAudio: SystemAudio; systemAudioNote: string | null };
+export type NewMeeting = { startedAt: number; systemAudio: SystemAudio; systemAudioNote: string | null; language?: DictationLanguage | null };
 
 const RECORD_FILE = 'meeting.json';
 const TURNS_FILE = 'transcript.json';
@@ -70,6 +71,14 @@ function isTrackInfo(value: unknown): value is TrackInfo | null {
   return value === null || (isPlainRecord(value) && typeof value['startOffsetMs'] === 'number' && Number.isFinite(value['startOffsetMs']));
 }
 
+function isLanguage(value: unknown): value is DictationLanguage | null {
+  return value === null || isDictationLanguage(value);
+}
+
+function isTranscription(value: unknown): value is MeetingTranscription {
+  return isPlainRecord(value) && isLanguage(value['language']) && typeof value['model'] === 'string' && (value['note'] === null || MEETING_LANGUAGE_NOTES.some((note) => note === value['note']));
+}
+
 function parseRecord(text: string, id: string): MeetingRecord | null {
   const value: unknown = JSON.parse(text);
   if (!isPlainRecord(value) || value['id'] !== id || typeof value['title'] !== 'string' || !Number.isFinite(value['startedAt']) || !Number.isFinite(value['durationMs'])) return null;
@@ -87,11 +96,13 @@ function parseRecord(text: string, id: string): MeetingRecord | null {
     tracks: { mic: tracks['mic'], system: tracks['system'] },
     notesPending: false,
     notesError: isNotesFailure(value['notesError']) ? value['notesError'] : null,
+    language: isDictationLanguage(value['language']) ? value['language'] : null,
+    transcription: isTranscription(value['transcription']) ? value['transcription'] : null,
   };
 }
 
-function summary({ id, title, startedAt, durationMs, phase, systemAudio, systemAudioNote, notesPending, notesError }: MeetingRecord): MeetingSummary {
-  return { id, title, startedAt, durationMs, phase, systemAudio, systemAudioNote, notesPending, notesError };
+function summary({ id, title, startedAt, durationMs, phase, systemAudio, systemAudioNote, notesPending, notesError, language, transcription }: MeetingRecord): MeetingSummary {
+  return { id, title, startedAt, durationMs, phase, systemAudio, systemAudioNote, notesPending, notesError, language, transcription };
 }
 
 export class MeetingStore {
@@ -141,7 +152,7 @@ export class MeetingStore {
     return this.queue.run(async () => {
       const id = meetingId(meeting.startedAt);
       await mkdir(join(this.dir, id), { recursive: true, mode: 0o700 });
-      const record: MeetingRecord = { id, title: `Stretnutie ${MEETING_DATE.format(meeting.startedAt)}`, durationMs: 0, phase: { kind: 'recording' }, tracks: { mic: null, system: null }, notesPending: false, notesError: null, ...meeting };
+      const record: MeetingRecord = { id, title: `Stretnutie ${MEETING_DATE.format(meeting.startedAt)}`, durationMs: 0, phase: { kind: 'recording' }, tracks: { mic: null, system: null }, notesPending: false, notesError: null, language: null, transcription: null, ...meeting };
       await this.commit(record);
       return record;
     });
@@ -157,13 +168,13 @@ export class MeetingStore {
     });
   }
 
-  finishTranscript(id: string, turns: Turn[]): Promise<void> {
+  finishTranscript(id: string, turns: Turn[], transcription: MeetingTranscription | null = null): Promise<void> {
     return this.queue.run(async () => {
       const current = this.records.get(id);
       if (current === undefined) throw new Error(`Unknown meeting ${id}`);
       await rm(join(this.dir, id, NOTES_FILE), { force: true });
       await writeFileAtomic(join(this.dir, id, TURNS_FILE), JSON.stringify(turns));
-      await this.commit({ ...current, phase: { kind: 'ready' }, notesError: null });
+      await this.commit({ ...current, phase: { kind: 'ready' }, notesError: null, transcription });
     });
   }
 

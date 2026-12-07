@@ -7,7 +7,6 @@ import { MeetingStore, type MeetingRecord } from '../src/main/meetings/meeting-s
 import { MeetingTranscriber } from '../src/main/meetings/meeting-transcriber';
 import type { ModelVerification } from '../src/main/engines/active-model';
 import type { DictationLanguage } from '../src/shared/dictation-languages';
-import { DEFAULT_SETTINGS } from '../src/shared/settings';
 import { RecordingLogger } from './recording-logger';
 import type { LanguageHint } from '../src/shared/models';
 
@@ -27,7 +26,6 @@ function transcriber(): MeetingTranscriber {
     store,
     binary: FAKE_CLI,
     models: { activeModelPath: () => Promise.resolve('/models/parakeet.gguf'), verifyActive: () => Promise.resolve(verification), activeLanguageHint: () => languageHint },
-    settings: { get: () => DEFAULT_SETTINGS },
     activeModelName: () => 'Parakeet Ultra',
     conditioned: () => Promise.resolve(pack ? { path: '/models/canary.gguf', name: 'Canary 1B v2' } : null),
     backend: () => 'cpu',

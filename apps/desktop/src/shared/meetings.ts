@@ -1,4 +1,5 @@
 import type { AiFailure } from './ai';
+import type { DictationLanguage } from './dictation-languages';
 
 export type MeetingTrack = 'mic' | 'system';
 
@@ -19,6 +20,12 @@ export type MeetingPhase =
 
 export type NotesFailure = AiFailure | 'not-configured' | 'too-long' | 'empty' | 'unexpected';
 
+export const MEETING_LANGUAGE_NOTES = ['pack-missing', 'language-required'] as const;
+
+export type MeetingLanguageNote = (typeof MEETING_LANGUAGE_NOTES)[number];
+
+export type MeetingTranscription = { language: DictationLanguage | null; model: string; note: MeetingLanguageNote | null };
+
 export type MeetingSummary = {
   id: string;
   title: string;
@@ -29,6 +36,8 @@ export type MeetingSummary = {
   systemAudioNote: string | null;
   notesPending: boolean;
   notesError: NotesFailure | null;
+  language: DictationLanguage | null;
+  transcription: MeetingTranscription | null;
 };
 
 export type Meeting = MeetingSummary & { turns: Turn[]; notes: string | null };

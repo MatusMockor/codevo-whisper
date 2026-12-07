@@ -56,9 +56,12 @@ A transcript in another language gets the same four headings in that language.
 - Call people by the speaker names in the transcript. "Ja" is the person who recorded the meeting, "Ostatní" is everyone else on the call, "Hovoriaci N" is one remote speaker.
 - Never invent facts, names, numbers, owners or dates. A section with nothing to report says so in one short line.`;
 
-export function notesMessages(transcript: string): ChatMessage[] {
+const LANGUAGE_NAMES = new Intl.DisplayNames(['en'], { type: 'language' });
+
+export function notesMessages(transcript: string, language: string | null = null): ChatMessage[] {
+  const instructions = language === null ? NOTES_INSTRUCTIONS : `${NOTES_INSTRUCTIONS}\n\nThe meeting language is ${LANGUAGE_NAMES.of(language) ?? language}. Write the notes in it.`;
   return [
-    { role: 'system', content: NOTES_INSTRUCTIONS },
+    { role: 'system', content: instructions },
     { role: 'user', content: transcript },
   ];
 }

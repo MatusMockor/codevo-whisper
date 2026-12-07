@@ -1,12 +1,15 @@
 import { useId, useState } from 'react';
+import type { DictationLanguage } from '../../shared/dictation-languages';
 import { formatClock, type MeetingSummary } from '../../shared/meetings';
 import { Glyph } from '../components/Glyph';
 import { Led } from '../components/Led';
 import type { NavTarget } from '../navigation';
+import { LanguageSelect } from './LanguageSelect';
 import { systemAudioLabel } from './meeting-copy';
+import { defaultMeetingLanguage } from './meeting-language';
 import { DOWNLOAD_MODEL, START_FAILURE_REMEDIES, type MeetingRemedy } from './meeting-remedies';
 import { RemedyLinks } from './RemedyLinks';
-import { useNow } from './use-meetings';
+import { useDictationLanguages, useNow } from './use-meetings';
 
 type RecordCardProps = { recording: MeetingSummary | null; modelReady: boolean | null; onNavigate: (target: NavTarget) => void };
 
@@ -70,6 +73,9 @@ export function RecordCard({ recording, modelReady, onNavigate }: RecordCardProp
   const id = useId();
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<CommandFailure | null>(null);
+  const dictation = useDictationLanguages();
+  const [chosen, setChosen] = useState<DictationLanguage | null | undefined>(undefined);
+  const language = chosen === undefined ? defaultMeetingLanguage(dictation) : chosen;
 
   function run(command: () => Promise<unknown>, onFailure: CommandFailure): void {
     setPending(true);
@@ -96,9 +102,15 @@ export function RecordCard({ recording, modelReady, onNavigate }: RecordCardProp
       </div>
       <Clock recording={recording} />
       {recording === null ? <p className="rec-text">Dve stopy, bez časového limitu. Prepis ostane na tomto počítači.</p> : <Tracks recording={recording} />}
+      {recording === null && (
+        <label className="meeting-language">
+          Jazyk stretnutia
+          <LanguageSelect value={language} dictation={dictation} disabled={pending} onChange={setChosen} />
+        </label>
+      )}
       <div className="row-btns">
         {recording === null ? (
-          <button type="button" className="btn primary" disabled={pending || modelReady === null} onClick={() => run(() => window.codevo.startMeeting(), START_FAILURE)}>
+          <button type="button" className="btn primary" disabled={pending || modelReady === null} onClick={() => run(() => window.codevo.startMeeting(language), START_FAILURE)}>
             <Glyph name="record" size="sm" />
             Začať nahrávanie
           </button>

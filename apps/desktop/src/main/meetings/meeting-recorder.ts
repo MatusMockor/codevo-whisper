@@ -1,6 +1,7 @@
 import { createWriteStream, type WriteStream } from 'node:fs';
 import { finished } from 'node:stream/promises';
 import type { CaptureRequest, MeetingFrame } from '../../shared/capture-contract';
+import type { DictationLanguage } from '../../shared/dictation-languages';
 import type { MeetingPhase, MeetingSummary, MeetingTrack } from '../../shared/meetings';
 import { parseMeetingStartResult } from '../audio/capture-payloads';
 import type { Logger } from '../logging/logger';
@@ -55,8 +56,8 @@ export class MeetingRecorder {
     return this.recording !== null || this.pending > 0;
   }
 
-  start(): Promise<MeetingSummary> {
-    return this.serialize(() => this.begin());
+  start(language: DictationLanguage | null = null): Promise<MeetingSummary> {
+    return this.serialize(() => this.begin(language));
   }
 
   stop(): Promise<string | null> {
@@ -72,7 +73,7 @@ export class MeetingRecorder {
     return run;
   }
 
-  private async begin(): Promise<MeetingSummary> {
+  private async begin(language: DictationLanguage | null): Promise<MeetingSummary> {
     if (this.recording !== null) {
       throw new Error('Stretnutie sa už nahráva.');
     }
@@ -80,7 +81,7 @@ export class MeetingRecorder {
     const plan = this.deps.systemAudio();
     const startedAt = this.clock();
     const unsupported = plan.kind === 'unsupported';
-    const record = await store.create({ startedAt, systemAudio: unsupported ? 'unsupported' : 'recording', systemAudioNote: unsupported ? plan.note : null });
+    const record = await store.create({ startedAt, systemAudio: unsupported ? 'unsupported' : 'recording', systemAudioNote: unsupported ? plan.note : null, language });
     const failed = (error: unknown): void => this.failWrite(recording, error);
     const files: Recording['files'] = { mic: this.openTrack(store.trackPath(record.id, 'mic'), failed) };
     if (!unsupported) {

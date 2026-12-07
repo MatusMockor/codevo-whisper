@@ -6,6 +6,7 @@ export class TranscribeCliError extends Error {
   constructor(
     readonly reason: TranscribeCliFailure,
     message: string,
+    readonly output = '',
   ) {
     super(message);
   }
