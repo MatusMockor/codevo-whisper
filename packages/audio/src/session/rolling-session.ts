@@ -3,7 +3,7 @@ import { PcmBuffer } from '../pcm/pcm-buffer';
 import { samplesToMs } from '../pcm/pcm-format';
 import type { JobOutcome } from '../scheduling/job-outcome';
 import type { JobKind, TranscriptionContext, TranscriptionJob } from '../scheduling/transcription-job';
-import type { Segment } from '../segmentation/segment';
+import { mayHoldSpeech, type Segment } from '../segmentation/segment';
 import { Segmenter } from '../segmentation/segmenter';
 import { TranscriptAssembler } from '../transcript/transcript-assembler';
 import type { TranscriptEvent } from '../transcript/transcript-event';
@@ -83,7 +83,7 @@ export class RollingSession<TContext = TranscriptionContext> {
   private commit(segment: Segment): void {
     const revision = this.assembler.commit(segment);
     const onlySegment = segment.id === 0 && segment.reason === 'end';
-    const skippable = !segment.voiced && !segment.followsVoicedHardCut && !onlySegment;
+    const skippable = !mayHoldSpeech(segment) && !onlySegment;
     if (skippable || this.failure !== undefined) {
       this.buffer.discardBefore(this.segmenter.openStartSample);
       this.emit(this.assembler.skipFinal(segment.id));

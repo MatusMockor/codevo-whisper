@@ -9,3 +9,7 @@ export type Segment = {
   voiced: boolean;
   followsVoicedHardCut: boolean;
 };
+
+export function mayHoldSpeech(segment: Segment): boolean {
+  return segment.voiced || segment.followsVoicedHardCut;
+}

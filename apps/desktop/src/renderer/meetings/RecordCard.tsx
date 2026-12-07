@@ -110,7 +110,7 @@ export function RecordCard({ recording, modelReady, onNavigate }: RecordCardProp
       )}
       <div className="row-btns">
         {recording === null ? (
-          <button type="button" className="btn primary" disabled={pending || modelReady === null} onClick={() => run(() => window.codevo.startMeeting(language), START_FAILURE)}>
+          <button type="button" className="btn primary" disabled={pending || modelReady === null} onClick={() => run(() => window.codevo.startMeeting(language).then(() => setChosen(undefined)), START_FAILURE)}>
             <Glyph name="record" size="sm" />
             Začať nahrávanie
           </button>

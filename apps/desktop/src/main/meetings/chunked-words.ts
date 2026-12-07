@@ -1,4 +1,4 @@
-import { AdaptiveVad, decodePcm16le, PCM_BYTES_PER_SAMPLE, samplesToMs, Segmenter, type Segment } from '@codevo-whisper/audio';
+import { AdaptiveVad, decodePcm16le, mayHoldSpeech, PCM_BYTES_PER_SAMPLE, samplesToMs, Segmenter, type Segment } from '@codevo-whisper/audio';
 import type { Word } from '../../shared/meetings';
 
 const CHUNK_LEAD_IN = { overlapMs: 20, preRollMs: 20 };
@@ -7,7 +7,7 @@ function speechChunks(samples: Int16Array): Segment[] {
   const segmenter = new Segmenter(CHUNK_LEAD_IN);
   const chunks = new AdaptiveVad().process(samples).flatMap((frame) => segmenter.onFrame(frame) ?? []);
   const last = segmenter.finish(samples.length);
-  return (last === undefined ? chunks : [...chunks, last]).filter((chunk) => chunk.voiced);
+  return (last === undefined ? chunks : [...chunks, last]).filter(mayHoldSpeech);
 }
 
 function spread(text: string, t0Ms: number, t1Ms: number): Word[] {

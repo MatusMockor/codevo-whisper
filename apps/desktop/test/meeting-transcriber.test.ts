@@ -189,6 +189,21 @@ it('splits speech without a pause so that no chunk passes 25 seconds', async () 
   expect(meeting?.turns.at(-1)?.t1Ms).toBe(60_000);
 });
 
+it('keeps a quieter continuation after speech that was cut at the chunk limit', async () => {
+  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, {});
+  const quiet = new Int16Array(16_000 * 3).map((_, index) => (index % 2 === 0 ? 200 : -200));
+  await writeFile(store.trackPath(id, 'mic'), Buffer.concat([unbrokenSpeech(25), new Uint8Array(quiet.buffer)]));
+  vi.stubEnv('FAKE_CLI_NO_WORDS_MODEL', '/models/parakeet.gguf');
+  vi.stubEnv('FAKE_CLI_MODE', 'echo-chunk');
+
+  await transcriber().transcribe(id);
+
+  const meeting = await store.meeting(id);
+  const chunkBytes = (meeting?.turns ?? []).flatMap((turn) => turn.text.split(' ')).map((chunk) => Number(chunk.split(':')[1]));
+  expect(chunkBytes.reduce((sum, bytes) => sum + bytes, 0)).toBeGreaterThanOrEqual(28 * 32_000);
+  expect(meeting?.turns.at(-1)?.t1Ms).toBe(28_000);
+});
+
 it('skips the silent parts of a track transcribed in chunks', async () => {
   const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, { mic: 0 });
   await writeFile(store.trackPath(id, 'mic'), new Uint8Array(32_000 * 2));
