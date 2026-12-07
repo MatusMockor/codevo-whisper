@@ -12,7 +12,7 @@ const MODEL = process.env['CW_E2E_MEETING_MODEL'];
 const AUDIO = process.env['CW_E2E_MEETING_AUDIO'];
 const DIARIZER = process.env['CW_E2E_DIARIZER_MODEL'];
 const SPEAKERS_AUDIO = process.env['CW_E2E_SPEAKERS_AUDIO'];
-const DIARIZER_FILE = 'sortformer-4spk-v2-1-q8.gguf';
+const DIARIZER_FILE = 'nemotron-3-diarization-q8.gguf';
 const SHOTS = process.env['CW_E2E_SHOTS'];
 const BYTES_PER_SECOND = 32_000;
 const NO_CAP_MS = 600_000;
@@ -213,7 +213,7 @@ test.describe('notes', () => {
 });
 
 test.describe('remote speakers', () => {
-  test.skip(DIARIZER === undefined || SPEAKERS_AUDIO === undefined, 'Set CW_E2E_DIARIZER_MODEL (Sortformer gguf) and CW_E2E_SPEAKERS_AUDIO (two remote speakers) to run the speaker e2e');
+  test.skip(DIARIZER === undefined || SPEAKERS_AUDIO === undefined, 'Set CW_E2E_DIARIZER_MODEL (Nemotron 3 Diarization gguf) and CW_E2E_SPEAKERS_AUDIO (two remote speakers) to run the speaker e2e');
 
   test('the downloaded diarizer splits the remote side into numbered speakers on Prepísať znova', async () => {
     test.setTimeout(300_000);
@@ -225,7 +225,7 @@ test.describe('remote speakers', () => {
     await shot('speakers-without-diarizer');
 
     await symlink(resolve(DIARIZER ?? ''), join(userDataDir, 'models', `${DIARIZER_FILE}.download`));
-    await diarizerRow().getByRole('button', { name: 'Stiahnuť: Sortformer 4spk v2.1' }).click();
+    await diarizerRow().getByRole('button', { name: 'Stiahnuť: Nemotron 3 Diarization' }).click();
     await expect(diarizerRow()).toContainText('Používa sa', { timeout: 60_000 });
     await shot('speakers-diarizer-ready');
 

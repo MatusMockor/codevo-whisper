@@ -54,6 +54,12 @@ describe('meetingSteps', () => {
     expect(steps.map((step) => step.remedy?.target ?? null)).toEqual([null, null, null, AI]);
   });
 
+  it('says the speaker model tells up to eight speakers apart', () => {
+    const speakers = meetingSteps({ modelReady: true, diarizerReady: true, aiReady: true }).find((step) => step.id === 'speakers');
+
+    expect(speakers?.detail).toBe('Voliteľný model označí v zvuku systému až ôsmich hovoriacich.');
+  });
+
   it('drops the AI link once the AI is set up and hides unknown states', () => {
     const steps = meetingSteps({ modelReady: true, diarizerReady: null, aiReady: true });
 

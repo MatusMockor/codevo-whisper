@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -48,6 +48,17 @@ it('offers the model path only after a verified download and never makes it the 
   expect(views.at(-1)?.state.status).toBe('ready');
   await expect(speakers.modelPath()).resolves.toBe(join(scratch, 'models', 'sortformer.gguf'));
   expect(settings.get().localModelId).toBeNull();
+});
+
+it('removes the downloaded Sortformer file it replaces and nothing else in the model folder', async () => {
+  const models = join(scratch, 'models');
+  await mkdir(models, { recursive: true });
+  await writeFile(join(models, 'sortformer-4spk-v2-1-q8.gguf'), 'old diarizer');
+  await writeFile(join(models, 'parakeet-ultra-q8.gguf'), 'dictation model');
+
+  diarizer();
+
+  expect((await readdir(models)).sort()).toEqual(['parakeet-ultra-q8.gguf']);
 });
 
 it('rejects a download that does not match its SHA-256', async () => {

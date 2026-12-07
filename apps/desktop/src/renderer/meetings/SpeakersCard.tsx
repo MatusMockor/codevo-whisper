@@ -39,7 +39,7 @@ export function SpeakersCard() {
         <h2 id={id}>Rozpoznávanie hovoriacich</h2>
         <Led state={state.status === 'ready' ? 'ok' : 'off'} />
       </div>
-      <p className="rec-text">Rozlíši v zvuku systému až štyroch hovoriacich. Bez modelu je celá druhá strana Ostatní.</p>
+      <p className="rec-text">Rozlíši v zvuku systému až ôsmich hovoriacich. Bez modelu je celá druhá strana Ostatní.</p>
       <ModelList
         label="Model na rozpoznávanie hovoriacich"
         models={[model]}

@@ -661,6 +661,22 @@
   --spk: var(--spk-5);
 }
 
+.spk-6 {
+  --spk: var(--spk-6);
+}
+
+.spk-7 {
+  --spk: var(--spk-7);
+}
+
+.spk-8 {
+  --spk: var(--spk-8);
+}
+
+.spk-9 {
+  --spk: var(--spk-9);
+}
+
 .lanes {
   display: grid;
   gap: 4px;

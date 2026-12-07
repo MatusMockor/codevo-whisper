@@ -45,19 +45,19 @@ describe('loadCatalog', () => {
     });
   });
 
-  it('loads the Sortformer diarizer as its own entry, never as a dictation model', () => {
+  it('loads the Nemotron 3 diarizer as its own entry, never as a dictation model', () => {
     const catalog = loadCatalog(BUNDLED);
 
     expect(catalog.diarizer).toMatchObject({
-      id: 'sortformer-4spk-v2-1-q8',
-      name: 'Sortformer 4spk v2.1',
-      sizeBytes: 139310336,
-      license: 'NVIDIA Open Model License',
-      sha256: 'a5dacdc650790266c7a362e54e6bf51952015487edaa606c4e11632bc32442a9',
+      id: 'nemotron-3-diarization-q8',
+      name: 'Nemotron 3 Diarization',
+      sizeBytes: 108664384,
+      license: 'OpenMDW 1.1',
+      sha256: '8bb6dbb3de10c94f2b413e83e0219f6a7c4a86e3a9be3074e2b46e17b9770028',
       roles: ['diarizer'],
     });
     expect(huggingFaceUrl(catalog.diarizer.source)).toBe(
-      'https://huggingface.co/handy-computer/diar_streaming_sortformer_4spk-v2.1-gguf/resolve/60ebab3ef7cae9869be0abcde13360347e96ba03/diar_streaming_sortformer_4spk-v2.1-Q8_0.gguf',
+      'https://huggingface.co/handy-computer/Nemotron-3-Diarization-gguf/resolve/dfb4385f5adcd8a108821404b787dbf3835b4590/Nemotron-3-Diarization-Q8_0.gguf',
     );
     expect(catalog.models.map((model) => model.id)).not.toContain(catalog.diarizer.id);
   });
@@ -135,8 +135,8 @@ describe('loadCatalog', () => {
       [(raw) => void (raw.defaults['darwin-x64'] = { model: 'missing', backend: 'cpu' }), /darwin-x64/],
       [(raw) => void delete raw.defaults['linux-cpu'], /linux-cpu/],
       [(raw) => void (raw.schema = 2), /schema/],
-      [(raw) => void (raw.defaults['linux-cpu'] = { model: 'sortformer-4spk-v2-1-q8', backend: 'cpu' }), /linux-cpu/],
-      [(raw) => void (raw.diarizer = { ...raw.diarizer, sha256: 'ABC' }), /sortformer-4spk-v2-1-q8.*sha256/],
+      [(raw) => void (raw.defaults['linux-cpu'] = { model: 'nemotron-3-diarization-q8', backend: 'cpu' }), /linux-cpu/],
+      [(raw) => void (raw.diarizer = { ...raw.diarizer, sha256: 'ABC' }), /nemotron-3-diarization-q8.*sha256/],
       [(raw) => void delete raw.diarizer, /diarizer/],
       [(raw) => void (raw.languageId = { ...raw.languageId, sha256: 'ABC' }), /langid-voxlingua107-q8.*sha256/],
       [(raw) => void delete raw.languageId, /languageId/],

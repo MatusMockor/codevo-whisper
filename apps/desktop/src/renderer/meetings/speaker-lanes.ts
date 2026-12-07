@@ -1,6 +1,6 @@
 import { formatClock, type Turn } from '../../shared/meetings';
 
-export type SpeakerTone = 0 | 1 | 2 | 3 | 4 | 5;
+export type SpeakerTone = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 export type LaneSpan = { start: number; width: number };
 
@@ -9,7 +9,7 @@ export type SpeakerLane = { speaker: string; tone: SpeakerTone; spans: LaneSpan[
 export type SpeakerTimeline = { lanes: SpeakerLane[]; marks: string[] };
 
 const OWN_SPEAKER = 'Ja';
-const NUMBERED_SPEAKER = /^Hovoriaci ([1-4])$/;
+const NUMBERED_SPEAKER = /^Hovoriaci ([1-8])$/;
 const MIN_SPAN_PERCENT = 0.4;
 const MARK_FRACTIONS: readonly number[] = Object.freeze([0, 0.25, 0.5, 0.75, 1]);
 
