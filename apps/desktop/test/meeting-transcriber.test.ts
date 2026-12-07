@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MeetingStore, type MeetingRecord } from '../src/main/meetings/meeting-store';
 import { MeetingTranscriber } from '../src/main/meetings/meeting-transcriber';
 import type { ModelVerification } from '../src/main/engines/active-model';
-import { DEFAULT_SETTINGS, type Settings } from '../src/shared/settings';
+import type { DictationLanguage } from '../src/shared/dictation-languages';
 import { RecordingLogger } from './recording-logger';
 import type { LanguageHint } from '../src/shared/models';
 
@@ -17,7 +17,7 @@ let cliDir: string;
 let store: MeetingStore;
 let verification: ModelVerification;
 let languageHint: LanguageHint | null;
-let settings: Settings;
+let pack: boolean;
 let diarizer: string | null;
 let logger: RecordingLogger;
 
@@ -26,7 +26,8 @@ function transcriber(): MeetingTranscriber {
     store,
     binary: FAKE_CLI,
     models: { activeModelPath: () => Promise.resolve('/models/parakeet.gguf'), verifyActive: () => Promise.resolve(verification), activeLanguageHint: () => languageHint },
-    settings: { get: () => settings },
+    activeModelName: () => 'Parakeet Ultra',
+    conditioned: () => Promise.resolve(pack ? { path: '/models/canary.gguf', name: 'Canary 1B v2' } : null),
     backend: () => 'cpu',
     diarizer: () => Promise.resolve(diarizer),
     threads: 3,
@@ -34,8 +35,8 @@ function transcriber(): MeetingTranscriber {
   });
 }
 
-async function stoppedMeeting(tracks: MeetingRecord['tracks'], audio: { mic?: number; system?: number }): Promise<string> {
-  const meeting = await store.create({ startedAt: Date.now(), systemAudio: 'recording', systemAudioNote: null });
+async function stoppedMeeting(tracks: MeetingRecord['tracks'], audio: { mic?: number; system?: number }, language: DictationLanguage | null = null): Promise<string> {
+  const meeting = await store.create({ startedAt: Date.now(), systemAudio: 'recording', systemAudioNote: null, language });
   await store.update(meeting.id, { phase: { kind: 'stopped' }, tracks });
   for (const track of ['mic', 'system'] as const) {
     const bytes = audio[track];
@@ -66,7 +67,7 @@ beforeEach(async () => {
   await store.load();
   verification = 'ok';
   languageHint = 'ignored';
-  settings = { ...DEFAULT_SETTINGS, languages: { mode: 'selected', selected: ['sk'] } };
+  pack = false;
   diarizer = null;
   logger = new RecordingLogger();
   vi.stubEnv('FAKE_CLI_MODE', 'words-per-wav');
@@ -105,42 +106,127 @@ it('transcribes each track with word timestamps and stores a speaker-attributed 
   expect(await readdir(join(dir, 'meetings', id))).not.toContain('mic.wav');
 });
 
-it('keeps the language of the meeting start for every track when settings change midway', async () => {
-  languageHint = 'optional';
-  settings = { ...DEFAULT_SETTINGS, languages: { mode: 'selected', selected: ['cs'] } };
-  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: { startOffsetMs: 0 } }, { mic: 3201, system: 3201 });
+function option(args: readonly string[], name: string): string | null {
+  const at = args.indexOf(name);
+  return at < 0 ? null : (args[at + 1] ?? null);
+}
+
+it('keeps the language of the transcription start for every track when the meeting language changes midway', async () => {
+  languageHint = 'required';
+  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: { startOffsetMs: 0 } }, { mic: 3201, system: 3201 }, 'cs');
   await cliPrints('mic', ['  [   0.00 ->    0.40] Ahoj']);
   await cliPrints('system', ['  [   0.00 ->    0.40] Ahoj']);
   store.onChange((list) => {
-    if (JSON.stringify(list[0]?.phase) !== '{"kind":"transcribing","step":"system"}') return;
-    languageHint = 'ignored';
-    settings = { ...DEFAULT_SETTINGS, languages: { mode: 'auto', selected: ['cs'] } };
+    if (JSON.stringify(list[0]?.phase) === '{"kind":"transcribing","step":"system"}' && list[0]?.language === 'cs') void store.update(id, { language: 'en' });
   });
 
   await transcriber().transcribe(id);
 
-  const calls = (await readFile(join(dir, 'args.txt'), 'utf8')).split('--\n').filter((call) => call.trim() !== '').map((call) => call.trim().split('\n'));
-  expect(calls).toHaveLength(2);
-  expect(calls.map((args) => args.slice(args.indexOf('--language'), args.indexOf('--language') + 2))).toEqual([['--language', 'cs'], ['--language', 'cs']]);
+  const calls = await cliCalls();
+  expect(calls.map((args) => option(args, '--language'))).toEqual(['cs', 'cs']);
+  expect(store.get(id)).toMatchObject({ language: 'en', transcription: { language: 'cs' } });
 });
 
 it.each([
-  ['optional', { mode: 'selected', selected: ['cs'] }, ['--language', 'cs']],
-  ['optional', { mode: 'selected', selected: ['cs', 'sk'] }, []],
-  ['optional', { mode: 'auto', selected: ['cs'] }, []],
-  ['ignored', { mode: 'selected', selected: ['cs'] }, []],
-  ['required', { mode: 'selected', selected: ['cs'] }, []],
-] as const)('passes a language hint only to a %s model with exactly one selected language: %j', async (hint, languages, expected) => {
+  ['ignored', 'sk', true, '/models/canary.gguf', 'sk', { language: 'sk', model: 'Canary 1B v2', note: null }],
+  ['optional', 'sk', true, '/models/canary.gguf', 'sk', { language: 'sk', model: 'Canary 1B v2', note: null }],
+  ['required', 'sk', false, '/models/parakeet.gguf', 'sk', { language: 'sk', model: 'Parakeet Ultra', note: null }],
+  ['ignored', null, true, '/models/parakeet.gguf', null, { language: null, model: 'Parakeet Ultra', note: null }],
+  ['optional', null, false, '/models/parakeet.gguf', null, { language: null, model: 'Parakeet Ultra', note: null }],
+  ['ignored', 'sk', false, '/models/parakeet.gguf', null, { language: null, model: 'Parakeet Ultra', note: 'pack-missing' }],
+  ['optional', 'sk', false, '/models/parakeet.gguf', 'sk', { language: 'sk', model: 'Parakeet Ultra', note: 'pack-missing' }],
+  ['required', null, false, '/models/parakeet.gguf', null, { language: null, model: 'Parakeet Ultra', note: 'language-required' }],
+] as const)('transcribes with the dictation language plan: %s model, language %s, language pack %s', async (hint, language, packReady, model, cliLanguage, transcription) => {
   languageHint = hint;
-  settings = { ...DEFAULT_SETTINGS, languages };
-  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, { mic: 3201 });
+  pack = packReady;
+  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, { mic: 3201 }, language);
   await cliPrints('mic', ['  [   0.00 ->    0.40] Ahoj']);
 
   await transcriber().transcribe(id);
 
-  const args = (await readFile(join(dir, 'args.txt'), 'utf8')).split('--\n')[0]?.trim().split('\n') ?? [];
-  const at = args.indexOf('--language');
-  expect(at < 0 ? [] : args.slice(at, at + 2)).toEqual(expected);
+  const [args = []] = await cliCalls();
+  expect([option(args, '--model'), option(args, '--language')]).toEqual([model, cliLanguage]);
+  expect(store.get(id)).toMatchObject({ phase: { kind: 'ready' }, language, transcription });
+});
+
+function speech(seconds: number): Uint8Array {
+  const samples = new Int16Array(16_000 * seconds).map((_, index) => (index % 2 === 0 ? 12_000 : -12_000));
+  return new Uint8Array(samples.buffer);
+}
+
+it('transcribes in chunks with a model that has no word timestamps and spreads each chunk over its time', async () => {
+  const id = await stoppedMeeting({ mic: { startOffsetMs: 500 }, system: null }, {});
+  await writeFile(store.trackPath(id, 'mic'), speech(2));
+  vi.stubEnv('FAKE_CLI_NO_WORDS_MODEL', '/models/parakeet.gguf');
+  vi.stubEnv('FAKE_CLI_MODE', 'text');
+  vi.stubEnv('FAKE_CLI_TEXT', 'dobrý deň');
+
+  await transcriber().transcribe(id);
+
+  await expect(store.meeting(id)).resolves.toMatchObject({ phase: { kind: 'ready' }, turns: [{ speaker: 'Ja', t0Ms: 500, t1Ms: 2500, text: 'dobrý deň' }] });
+  const calls = await cliCalls();
+  expect(calls.map((args) => option(args, '--timestamps'))).toEqual(['word', 'none']);
+});
+
+function unbrokenSpeech(seconds: number): Uint8Array {
+  const samples = new Int16Array(16_000 * seconds).map((_, index) => (index % 3200 < 2560 ? 12_000 : 400) * (index % 2 === 0 ? 1 : -1));
+  return new Uint8Array(samples.buffer);
+}
+
+it('splits speech without a pause so that no chunk passes 25 seconds', async () => {
+  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, {});
+  await writeFile(store.trackPath(id, 'mic'), unbrokenSpeech(60));
+  vi.stubEnv('FAKE_CLI_NO_WORDS_MODEL', '/models/parakeet.gguf');
+  vi.stubEnv('FAKE_CLI_MODE', 'echo-chunk');
+
+  await transcriber().transcribe(id);
+
+  const meeting = await store.meeting(id);
+  const chunkBytes = (meeting?.turns ?? []).flatMap((turn) => turn.text.split(' ')).map((chunk) => Number(chunk.split(':')[1]));
+  expect(chunkBytes.length).toBeGreaterThanOrEqual(3);
+  expect(Math.max(...chunkBytes)).toBeLessThanOrEqual(25 * 32_000);
+  expect(chunkBytes.reduce((sum, bytes) => sum + bytes, 0)).toBeGreaterThanOrEqual(60 * 32_000);
+  expect(meeting?.turns.at(-1)?.t1Ms).toBe(60_000);
+});
+
+it('keeps a quieter continuation after speech that was cut at the chunk limit', async () => {
+  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, {});
+  const quiet = new Int16Array(16_000 * 3).map((_, index) => (index % 2 === 0 ? 200 : -200));
+  await writeFile(store.trackPath(id, 'mic'), Buffer.concat([unbrokenSpeech(25), new Uint8Array(quiet.buffer)]));
+  vi.stubEnv('FAKE_CLI_NO_WORDS_MODEL', '/models/parakeet.gguf');
+  vi.stubEnv('FAKE_CLI_MODE', 'echo-chunk');
+
+  await transcriber().transcribe(id);
+
+  const meeting = await store.meeting(id);
+  const chunkBytes = (meeting?.turns ?? []).flatMap((turn) => turn.text.split(' ')).map((chunk) => Number(chunk.split(':')[1]));
+  expect(chunkBytes.reduce((sum, bytes) => sum + bytes, 0)).toBeGreaterThanOrEqual(28 * 32_000);
+  expect(meeting?.turns.at(-1)?.t1Ms).toBe(28_000);
+});
+
+it('skips the silent parts of a track transcribed in chunks', async () => {
+  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, { mic: 0 });
+  await writeFile(store.trackPath(id, 'mic'), new Uint8Array(32_000 * 2));
+  vi.stubEnv('FAKE_CLI_NO_WORDS_MODEL', '/models/parakeet.gguf');
+
+  await transcriber().transcribe(id);
+
+  await expect(store.meeting(id)).resolves.toMatchObject({ phase: { kind: 'ready' }, turns: [] });
+  expect(await cliCalls()).toHaveLength(1);
+});
+
+it('keeps a word said again after a pause between two chunks', async () => {
+  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, {});
+  await writeFile(store.trackPath(id, 'mic'), Buffer.concat([unbrokenSpeech(16), new Uint8Array(32_000), unbrokenSpeech(3)]));
+  await writeFile(join(dir, 'lines.txt'), 'áno\náno\n');
+  vi.stubEnv('FAKE_CLI_NO_WORDS_MODEL', '/models/parakeet.gguf');
+  vi.stubEnv('FAKE_CLI_MODE', 'text-lines');
+  vi.stubEnv('FAKE_CLI_TEXT_LINES', join(dir, 'lines.txt'));
+
+  await transcriber().transcribe(id);
+
+  expect((await cliCalls()).map((args) => option(args, '--timestamps'))).toEqual(['word', 'none', 'none']);
+  await expect(store.meeting(id)).resolves.toMatchObject({ phase: { kind: 'ready' }, turns: [{ speaker: 'Ja', text: 'áno áno' }] });
 });
 
 it('labels remote speakers with the diarizer on the system track once it is downloaded', async () => {

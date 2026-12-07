@@ -123,6 +123,34 @@ it('loads a meeting saved before notes existed', async () => {
   expect((await loaded()).list()).toEqual([expect.objectContaining({ id, notesPending: false, notesError: null })]);
 });
 
+it('opens a meeting saved before meetings had a language as automatic and leaves its file alone', async () => {
+  const id = '20261107-090503-abcdef';
+  await mkdir(join(dir, id), { recursive: true });
+  const saved = JSON.stringify({ id, title: 'Stretnutie', startedAt: 1, durationMs: 2, phase: { kind: 'ready' }, systemAudio: 'recording', systemAudioNote: null, tracks: { mic: null, system: null } });
+  await writeFile(join(dir, id, 'meeting.json'), saved);
+
+  expect((await loaded()).list()).toEqual([expect.objectContaining({ id, language: null, transcription: null })]);
+  expect(await readFile(join(dir, id, 'meeting.json'), 'utf8')).toBe(saved);
+});
+
+it('keeps the meeting language and what the transcript was made with across a reload', async () => {
+  const store = await loaded();
+  const meeting = await store.create({ startedAt: Date.now(), systemAudio: 'recording', systemAudioNote: null, language: 'sk' });
+  await store.finishTranscript(meeting.id, [{ speaker: 'Ja', t0Ms: 0, t1Ms: 500, text: 'Ahoj' }], { language: 'sk', model: 'Canary 1B v2', note: null });
+  await store.update(meeting.id, { language: 'cs' });
+
+  expect((await loaded()).list()[0]).toMatchObject({ language: 'cs', transcription: { language: 'sk', model: 'Canary 1B v2', note: null } });
+});
+
+it('reads an unknown language or a malformed transcription entry as automatic', async () => {
+  const id = '20261107-090503-abcdef';
+  await mkdir(join(dir, id), { recursive: true });
+  const record = { id, title: 'Stretnutie', startedAt: 1, durationMs: 2, phase: { kind: 'ready' }, systemAudio: 'recording', systemAudioNote: null, tracks: { mic: null, system: null }, language: 'xx', transcription: { language: 'sk' } };
+  await writeFile(join(dir, id, 'meeting.json'), JSON.stringify(record));
+
+  expect((await loaded()).list()).toEqual([expect.objectContaining({ language: null, transcription: null })]);
+});
+
 it('drops the notes and their failure when a new transcript replaces the old one', async () => {
   const store = await loaded();
   const meeting = await store.create({ startedAt: Date.now(), systemAudio: 'recording', systemAudioNote: null });

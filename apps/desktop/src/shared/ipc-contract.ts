@@ -2,6 +2,7 @@ import type { AiCheck, AiKeyState, CodexCheck, CodexEffort } from './ai';
 import type { RebindableAction, SessionShortcutRecordResult } from './session-shortcuts';
 import type { HistoryPolicy, HistoryView } from './history';
 import type { AppStatus } from './app-status';
+import type { DictationLanguage } from './dictation-languages';
 import type { OutputAudioView } from './recording-audio';
 import type { HotkeyRecordResult } from './hotkey-record';
 import type { Meeting, MeetingSummary } from './meetings';
@@ -74,9 +75,10 @@ export type IpcInvokeApi = {
   checkCodex(model: string, effort: CodexEffort): Promise<CodexCheck>;
   getMeetings(): Promise<MeetingSummary[]>;
   getMeeting(id: string): Promise<Meeting | null>;
-  startMeeting(): Promise<MeetingSummary>;
+  startMeeting(language: DictationLanguage | null): Promise<MeetingSummary>;
   stopMeeting(): Promise<void>;
   retranscribeMeeting(id: string): Promise<void>;
+  setMeetingLanguage(id: string, language: DictationLanguage | null): Promise<void>;
   deleteMeeting(id: string): Promise<void>;
   generateMeetingNotes(id: string): Promise<void>;
   exportMeeting(id: string): Promise<boolean>;
@@ -172,6 +174,7 @@ export const INVOKE_CHANNELS: { readonly [K in keyof IpcInvokeApi]: string } = O
   startMeeting: 'meetings:start',
   stopMeeting: 'meetings:stop',
   retranscribeMeeting: 'meetings:retranscribe',
+  setMeetingLanguage: 'meetings:set-language',
   deleteMeeting: 'meetings:delete',
   generateMeetingNotes: 'meetings:generate-notes',
   exportMeeting: 'meetings:export',

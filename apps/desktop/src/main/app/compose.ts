@@ -138,7 +138,7 @@ export function composeApplication(logger: Logger): Application {
     await migrateLanguageSettings({ settings, models: models.manager, logger });
     const aiServices = createAiServices({ settings, e2e, isPackaged: app.isPackaged, logger });
     ai = aiServices;
-    meetings = createMeetings({ captureWindow, capture, models: models.manager, diarizer: models.diarizer, settings, window: mainWindow, provider: () => aiServices.provider(), logger });
+    meetings = createMeetings({ captureWindow, capture, models: models.manager, catalog: models.catalog, languagePack: models.languagePack, diarizer: models.diarizer, settings, window: mainWindow, provider: () => aiServices.provider(), logger });
     await meetings.load();
     const pause = new PauseState(logger);
     const input = Promise.withResolvers<void>();

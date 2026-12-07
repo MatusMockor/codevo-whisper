@@ -25,6 +25,11 @@ if [[ -n "${FAKE_CLI_FAIL_MODEL:-}" && "$model" == "$FAKE_CLI_FAIL_MODEL" ]]; th
   exit 3
 fi
 
+if [[ -n "${FAKE_CLI_NO_WORDS_MODEL:-}" && "$model" == "$FAKE_CLI_NO_WORDS_MODEL" && -z "$output" ]]; then
+  echo "run: unsupported timestamp granularity"
+  exit 1
+fi
+
 if [[ -n "${FAKE_CLI_DELAY_S:-}" ]]; then
   sleep "$FAKE_CLI_DELAY_S"
 fi
@@ -37,6 +42,11 @@ fi
 case "${FAKE_CLI_MODE:-text}" in
   text)
     printf '  %s \n' "${FAKE_CLI_TEXT:-ahoj svet}" > "$output"
+    ;;
+  text-lines)
+    call=$(( $(cat "$FAKE_CLI_TEXT_LINES.calls" 2>/dev/null || echo 0) + 1 ))
+    echo "$call" > "$FAKE_CLI_TEXT_LINES.calls"
+    sed -n "${call}p" "$FAKE_CLI_TEXT_LINES" > "$output"
     ;;
   model-language)
     printf '%s:%s\n' "$(basename "$model" .gguf)" "$language" > "$output"

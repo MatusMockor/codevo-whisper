@@ -1,4 +1,5 @@
 import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { consoleLogger } from '../src/main/logging/logger';
 import { MeetingStore } from '../src/main/meetings/meeting-store';
@@ -35,6 +36,16 @@ async function start(seed?: (dir: string) => Promise<void>): Promise<void> {
 async function expectFocusedHeading(tab: string, heading: string): Promise<void> {
   await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { level: 2, name: heading, exact: true })).toBeFocused();
+}
+
+async function seedOlderMeeting(dir: string): Promise<void> {
+  await seedMeeting(dir);
+  const [id = ''] = await readdir(join(dir, 'meetings'));
+  const file = join(dir, 'meetings', id, 'meeting.json');
+  const older = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
+  delete older['language'];
+  delete older['transcription'];
+  await writeFile(file, JSON.stringify(older));
 }
 
 function step(title: string): Locator {
@@ -93,4 +104,23 @@ test('a recorded meeting shows the speaker timeline and transcript, and a notes 
   await expect(failure).toContainText('AI server sa nepodarilo zastihnúť', { timeout: 30_000 });
   await failure.getByRole('button', { name: 'Skontrolovať AI server' }).click();
   await expectFocusedHeading('Nastavenia', 'AI úprava textu');
+});
+
+test('an older meeting opens as Automaticky, and a new language is saved and only offered for a new transcription', async () => {
+  await start(seedOlderMeeting);
+
+  const detail = page.getByRole('region', { name: /^Stretnutie / });
+  const language = detail.getByRole('combobox', { name: 'Jazyk stretnutia' });
+  const turns = detail.getByRole('list', { name: 'Prepis stretnutia' }).getByRole('listitem');
+  await expect(language).toHaveValue('');
+  await expect(detail.getByRole('button', { name: 'Prepísať znova', exact: true })).toBeVisible();
+  await expect(turns).toHaveCount(TURNS.length);
+
+  await language.selectOption({ label: 'Slovenčina' });
+
+  await expect(detail.getByRole('button', { name: 'Prepísať znova v slovenčine' })).toBeVisible();
+  await expect(language).toHaveValue('sk');
+  await expect(turns).toHaveCount(TURNS.length);
+  const [meeting] = await page.evaluate(() => window.codevo.getMeetings());
+  expect(meeting).toMatchObject({ language: 'sk', transcription: null, phase: { kind: 'ready' } });
 });

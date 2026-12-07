@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isAiConfigured, type AiProvider } from '../../shared/ai';
+import { AUTO_LANGUAGES, type LanguageSelection } from '../../shared/dictation-languages';
 import type { Meeting, MeetingSummary } from '../../shared/meetings';
 import type { DiarizerView } from '../../shared/models';
 import { useLiveValue, type Live } from '../home/live-value';
@@ -24,6 +25,11 @@ export function useNotesProvider(): NotesProvider | null {
   if (settings.kind === 'loading') return null;
   if (settings.kind === 'failed') return 'none';
   return isAiConfigured(settings.value) ? settings.value.aiProvider : 'none';
+}
+
+export function useDictationLanguages(): LanguageSelection {
+  const settings = useSettings();
+  return settings.kind === 'ready' ? settings.value.languages : AUTO_LANGUAGES;
 }
 
 export function useLocalModelReady(): boolean | null {

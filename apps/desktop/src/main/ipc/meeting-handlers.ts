@@ -1,3 +1,4 @@
+import { isDictationLanguage, type DictationLanguage } from '../../shared/dictation-languages';
 import { isMeetingId } from '../../shared/meetings';
 import type { MeetingNotes } from '../meetings/meeting-notes';
 import type { MeetingRecorder } from '../meetings/meeting-recorder';
@@ -10,7 +11,7 @@ import { withoutArguments } from './without-arguments';
 
 export type MeetingHandlerDeps = {
   meetings: {
-    store: Pick<MeetingStore, 'list' | 'get' | 'meeting' | 'delete'>;
+    store: Pick<MeetingStore, 'list' | 'get' | 'meeting' | 'delete' | 'update'>;
     recorder: Pick<MeetingRecorder, 'start' | 'stop'>;
     transcriber: Pick<MeetingTranscriber, 'transcribe' | 'isTranscribing'>;
     diarizer: Pick<Diarizer, 'view' | 'download' | 'pause' | 'delete'>;
@@ -20,6 +21,7 @@ export type MeetingHandlerDeps = {
   };
 };
 
+const BUSY_LANGUAGE = 'Jazyk sa nedá zmeniť počas nahrávania alebo prepisu.';
 const NO_MODEL = 'Stretnutia sa prepisujú lokálnym modelom. Najprv ho stiahnite na stránke Prepis.';
 
 function meetingId(id: unknown, extra: readonly unknown[]): string {
@@ -28,12 +30,18 @@ function meetingId(id: unknown, extra: readonly unknown[]): string {
   return id;
 }
 
+function meetingLanguage(language: unknown): DictationLanguage | null {
+  if (language !== null && !isDictationLanguage(language)) throw new IpcValidationError('Invalid meeting language');
+  return language;
+}
+
 export function meetingHandlers({ meetings }: MeetingHandlerDeps): HandlerGroup<
   | 'getMeetings'
   | 'getMeeting'
   | 'startMeeting'
   | 'stopMeeting'
   | 'retranscribeMeeting'
+  | 'setMeetingLanguage'
   | 'deleteMeeting'
   | 'generateMeetingNotes'
   | 'exportMeeting'
@@ -46,10 +54,12 @@ export function meetingHandlers({ meetings }: MeetingHandlerDeps): HandlerGroup<
   return {
     getMeetings: withoutArguments(() => store.list()),
     getMeeting: async (id, ...extra) => store.meeting(meetingId(id, extra)),
-    startMeeting: withoutArguments(() => {
+    startMeeting: async (language, ...extra) => {
+      rejectArguments(extra);
+      const valid = meetingLanguage(language);
       if (!meetings.modelReady()) throw new Error(NO_MODEL);
-      return recorder.start();
-    }),
+      return recorder.start(valid);
+    },
     stopMeeting: withoutArguments(async () => {
       const id = await recorder.stop();
       if (id !== null) void transcriber.transcribe(id);
@@ -61,6 +71,13 @@ export function meetingHandlers({ meetings }: MeetingHandlerDeps): HandlerGroup<
         void transcriber.transcribe(valid);
         resolve();
       }),
+    setMeetingLanguage: async (id, language, ...extra) => {
+      const valid = meetingId(id, extra);
+      const next = meetingLanguage(language);
+      const phase = store.get(valid)?.phase.kind;
+      if (phase === 'recording' || phase === 'transcribing') throw new Error(BUSY_LANGUAGE);
+      await store.update(valid, { language: next });
+    },
     deleteMeeting: async (id, ...extra) => {
       const valid = meetingId(id, extra);
       const record = store.get(valid);

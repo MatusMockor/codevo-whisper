@@ -69,6 +69,20 @@ it('stores the notes from one completion over the meeting header and one line pe
   await expect(store.meeting(id)).resolves.toMatchObject({ notes: NOTES, notesPending: false, notesError: null });
 });
 
+it('tells the model the meeting language when the meeting has one', async () => {
+  server = await startFakeLlmServer((_request, response) => json(response, 200, completion(NOTES)));
+  const { store, id } = await readyMeeting();
+  const notes = notesFor(store, endpoint(server));
+
+  await notes.generate(id);
+  await store.update(id, { language: 'sk' });
+  await notes.generate(id);
+
+  const systems = server.requests.map((request) => (JSON.parse(request.body) as { messages: ChatMessage[] }).messages[0]?.content ?? '');
+  expect(systems[0]).not.toContain('The meeting language is');
+  expect(systems[1]).toContain('The meeting language is Slovak. Write the notes in it.');
+});
+
 it('marks the meeting while notes are generated and runs one generation per meeting at a time', async () => {
   let answer: (() => void) | null = null;
   server = await startFakeLlmServer((_request, response) => {

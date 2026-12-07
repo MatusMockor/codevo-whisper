@@ -129,6 +129,22 @@ test('a meeting records the mic and the real system audio and shows a speaker-at
   expect(stored).toMatchObject({ phase: { kind: 'ready' }, systemAudio: 'recording', tracks: { mic: { startOffsetMs: expect.any(Number) as unknown }, system: { startOffsetMs: expect.any(Number) as unknown } } });
 });
 
+test('a new recording starts from the dictation language again after a meeting in another language', async () => {
+  test.setTimeout(120_000);
+  await page.evaluate(() => window.codevo.updateSettings({ languages: { mode: 'selected', selected: ['sk'] } }));
+  await page.getByRole('tab', { name: 'Stretnutia' }).click();
+  const language = page.locator('.meeting-record').getByRole('combobox', { name: 'Jazyk stretnutia' });
+  await expect(language).toHaveValue('sk');
+
+  await language.selectOption('cs');
+  await page.getByRole('button', { name: 'Začať nahrávanie' }).click();
+  await expect(page.getByRole('timer', { name: 'Dĺžka nahrávania' })).toBeVisible();
+  expect((await currentMeeting()).language).toBe('cs');
+  await page.getByRole('button', { name: 'Zastaviť a prepísať' }).click();
+
+  await expect(language).toHaveValue('sk');
+});
+
 test('removing the local model during a meeting keeps the recording and its stop button', async () => {
   test.setTimeout(120_000);
   await startMeeting();

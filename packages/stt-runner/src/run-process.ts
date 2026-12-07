@@ -11,7 +11,7 @@ function appendTail(current: string, chunk: Buffer): string {
   return `${current}${chunk.toString('utf8')}`.slice(-STDERR_LIMIT);
 }
 
-function toResult(ending: Ending, stderr: string, limits: ProcessLimits): void {
+function toResult(ending: Ending, stderr: string, stdout: string, limits: ProcessLimits): void {
   if (ending.kind === 'aborted') {
     throw limits.signal?.reason ?? new DOMException('The operation was aborted.', 'AbortError');
   }
@@ -25,7 +25,7 @@ function toResult(ending: Ending, stderr: string, limits: ProcessLimits): void {
     throw new TranscribeCliError('spawn', `transcribe-cli could not start: ${ending.error.message}`);
   }
   if (ending.code !== 0) {
-    throw new TranscribeCliError('exit', `transcribe-cli exited with ${ending.code ?? 'a signal'}: ${stderr.trim()}`);
+    throw new TranscribeCliError('exit', `transcribe-cli exited with ${ending.code ?? 'a signal'}: ${stderr.trim()}`, stdout.slice(-STDERR_LIMIT));
   }
 }
 
@@ -60,6 +60,7 @@ export async function runProcess(binary: string, args: string[], limits: Process
   });
   clearTimeout(timer);
   limits.signal?.removeEventListener('abort', onAbort);
-  toResult(stopped ?? ending, stderr, limits);
-  return Buffer.concat(stdout).toString('utf8');
+  const output = Buffer.concat(stdout).toString('utf8');
+  toResult(stopped ?? ending, stderr, output, limits);
+  return output;
 }

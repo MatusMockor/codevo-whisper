@@ -10,6 +10,8 @@ const MEETING: Meeting = {
   phase: { kind: 'ready' },
   systemAudio: 'recording',
   systemAudioNote: null,
+  language: null,
+  transcription: null,
   notesPending: false,
   notesError: null,
   turns: [

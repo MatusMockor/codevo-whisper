@@ -11,6 +11,7 @@ function handlers(phase: MeetingRecord['phase'] = { kind: 'ready' }, modelReady 
     get: (id: string) => (id === ID ? ({ id, phase, notesPending } as MeetingRecord) : null),
     meeting: vi.fn(() => Promise.resolve(null)),
     delete: vi.fn(() => Promise.resolve()),
+    update: vi.fn(() => Promise.resolve({} as MeetingRecord)),
   };
   const recorder = { start: vi.fn(() => Promise.reject(new Error('unused'))), stop: vi.fn(() => Promise.resolve(ID)) };
   const transcriber = { transcribe: vi.fn(() => Promise.resolve()), isTranscribing: (id: string) => id === ID && busy.transcribing === true };
@@ -70,7 +71,7 @@ it('refuses a new transcription while the notes are generated', async () => {
 it('refuses to record without a downloaded local model', async () => {
   const { api, recorder } = handlers(undefined, false);
 
-  await expect(api.startMeeting()).rejects.toThrow('Najprv ho stiahnite na stránke Prepis.');
+  await expect(api.startMeeting('sk')).rejects.toThrow('Najprv ho stiahnite na stránke Prepis.');
   expect(recorder.start).not.toHaveBeenCalled();
 });
 
@@ -100,4 +101,39 @@ it('downloads the diarizer only on a call without arguments', async () => {
   expect(diarizer.download).not.toHaveBeenCalled();
   await api.downloadDiarizer();
   expect(diarizer.download).toHaveBeenCalledOnce();
+});
+
+it('starts a recording in the chosen language and refuses a language it does not know', async () => {
+  const { api, recorder } = handlers();
+
+  for (const language of ['xx', undefined, 42, { code: 'sk' }]) {
+    await expect(api.startMeeting(language)).rejects.toThrow(IpcValidationError);
+  }
+  await expect(api.startMeeting('sk', 'extra')).rejects.toThrow(IpcValidationError);
+  expect(recorder.start).not.toHaveBeenCalled();
+
+  await expect(api.startMeeting('sk')).rejects.toThrow('unused');
+  await expect(api.startMeeting(null)).rejects.toThrow('unused');
+  expect(recorder.start.mock.calls).toEqual([['sk'], [null]]);
+});
+
+it('saves a new meeting language without transcribing again', async () => {
+  const { api, store, transcriber } = handlers();
+
+  await expect(api.setMeetingLanguage('../settings', 'sk')).rejects.toThrow(IpcValidationError);
+  await expect(api.setMeetingLanguage(ID, 'xx')).rejects.toThrow(IpcValidationError);
+  await expect(api.setMeetingLanguage(ID, 'sk', 'extra')).rejects.toThrow(IpcValidationError);
+  await api.setMeetingLanguage(ID, 'sk');
+  await api.setMeetingLanguage(ID, null);
+
+  expect(store.update.mock.calls).toEqual([[ID, { language: 'sk' }], [ID, { language: null }]]);
+  expect(transcriber.transcribe).not.toHaveBeenCalled();
+});
+
+it('keeps the language of a meeting that is recording or transcribing', async () => {
+  for (const phase of [{ kind: 'recording' }, { kind: 'transcribing', step: 'mic' }] as const) {
+    const { api, store } = handlers(phase);
+    await expect(api.setMeetingLanguage(ID, 'sk')).rejects.toThrow('Jazyk sa nedá zmeniť');
+    expect(store.update).not.toHaveBeenCalled();
+  }
 });

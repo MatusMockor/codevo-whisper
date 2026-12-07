@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog } from 'electron';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { meetingFileName, meetingMarkdown } from '../../shared/meeting-markdown';
+import type { ModelCatalogView } from '../../shared/models';
 import type { Complete } from '../ai/llm-client';
 import type { AudioCapture } from '../audio/audio-capture';
 import { resolveDevice } from '../../shared/microphones';
@@ -13,6 +14,7 @@ import { MeetingNotes } from '../meetings/meeting-notes';
 import { MeetingRecorder, type MeetingCaptureHost, type SystemAudioPlan } from '../meetings/meeting-recorder';
 import { MeetingStore } from '../meetings/meeting-store';
 import { MeetingTranscriber } from '../meetings/meeting-transcriber';
+import type { LanguagePack } from '../models/language-pack';
 import type { ModelManager } from '../models/model-manager';
 import type { Diarizer } from '../models/diarizer';
 import type { SettingsStore } from '../settings/settings-store';
@@ -23,6 +25,8 @@ export type MeetingWiringDeps = {
   captureWindow: MeetingCaptureHost;
   capture: Pick<AudioCapture, 'listDevices'>;
   models: ModelManager;
+  catalog: ModelCatalogView;
+  languagePack: Pick<LanguagePack, 'paths' | 'view'>;
   diarizer: Diarizer;
   settings: SettingsStore;
   window: MainWindowEvents;
@@ -65,7 +69,7 @@ async function exportMeeting(store: MeetingStore, id: string): Promise<boolean> 
   return true;
 }
 
-export function createMeetings({ captureWindow, capture, models, diarizer, settings, window, provider, logger }: MeetingWiringDeps): Meetings {
+export function createMeetings({ captureWindow, capture, models, catalog, languagePack, diarizer, settings, window, provider, logger }: MeetingWiringDeps): Meetings {
   const arch: LocalEngineArch = process.arch === 'arm64' ? 'arm64' : 'x64';
   const store = new MeetingStore(join(app.getPath('userData'), 'meetings'), logger);
   const recorder = new MeetingRecorder({
@@ -79,7 +83,11 @@ export function createMeetings({ captureWindow, capture, models, diarizer, setti
     store,
     binary: resolveTranscribeCli({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, appPath: desktopAppRoot(), arch }),
     models,
-    settings,
+    activeModelName: () => catalog.models.find((model) => model.id === settings.get().localModelId)?.name ?? '',
+    conditioned: async () => {
+      const paths = await languagePack.paths();
+      return paths === null ? null : { path: paths.conditioned, name: languagePack.view().conditioned.model.name };
+    },
     backend: () => {
       const backend = localBackend(arch, settings.get().localAcceleration);
       return backend === 'auto' ? 'cpu' : backend;
