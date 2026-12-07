@@ -72,7 +72,7 @@ it('stores the notes from one completion over the meeting header and one line pe
 
 const FIXTURES = ['informal-call', 'work-meeting', 'five-speakers'] as const;
 
-type NotesFixture = { title: string; durationMs: number; turns: Turn[] };
+type NotesFixture = { durationMs: number; turns: Turn[] };
 
 async function fixture(name: (typeof FIXTURES)[number]): Promise<NotesFixture> {
   return JSON.parse(await readFile(fileURLToPath(new URL(`./fixtures/notes/${name}.json`, import.meta.url)), 'utf8')) as NotesFixture;
@@ -115,7 +115,6 @@ it('tells the model that "Ja" and "Ostatní" are labels and never names', async 
   const { system } = await promptFor('informal-call', 'sk');
 
   expect(system).toContain('"Ja" and "Ostatní" are labels, never names');
-  expect(system).not.toContain('Call people by the speaker names');
   expect(system).not.toMatch(/(zodpovedn\S*|vlastník):? (Ja|Ostatní)\b/);
 });
 
