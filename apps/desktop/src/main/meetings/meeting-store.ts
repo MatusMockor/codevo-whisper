@@ -71,12 +71,8 @@ function isTrackInfo(value: unknown): value is TrackInfo | null {
   return value === null || (isPlainRecord(value) && typeof value['startOffsetMs'] === 'number' && Number.isFinite(value['startOffsetMs']));
 }
 
-function isLanguage(value: unknown): value is DictationLanguage | null {
-  return value === null || isDictationLanguage(value);
-}
-
 function isTranscription(value: unknown): value is MeetingTranscription {
-  return isPlainRecord(value) && isLanguage(value['language']) && typeof value['model'] === 'string' && (value['note'] === null || MEETING_LANGUAGE_NOTES.some((note) => note === value['note']));
+  return isPlainRecord(value) && (value['language'] === null || isDictationLanguage(value['language'])) && typeof value['model'] === 'string' && (value['note'] === null || MEETING_LANGUAGE_NOTES.some((note) => note === value['note']));
 }
 
 function parseRecord(text: string, id: string): MeetingRecord | null {

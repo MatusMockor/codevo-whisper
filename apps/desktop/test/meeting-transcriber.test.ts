@@ -158,6 +158,7 @@ it('transcribes in chunks with a model that has no word timestamps and spreads e
   const id = await stoppedMeeting({ mic: { startOffsetMs: 500 }, system: null }, {});
   await writeFile(store.trackPath(id, 'mic'), speech(2));
   vi.stubEnv('FAKE_CLI_NO_WORDS_MODEL', '/models/parakeet.gguf');
+  vi.stubEnv('FAKE_CLI_MODE', 'text');
   vi.stubEnv('FAKE_CLI_TEXT', 'dobrý deň');
 
   await transcriber().transcribe(id);
@@ -165,6 +166,27 @@ it('transcribes in chunks with a model that has no word timestamps and spreads e
   await expect(store.meeting(id)).resolves.toMatchObject({ phase: { kind: 'ready' }, turns: [{ speaker: 'Ja', t0Ms: 500, t1Ms: 2500, text: 'dobrý deň' }] });
   const calls = await cliCalls();
   expect(calls.map((args) => option(args, '--timestamps'))).toEqual(['word', 'none']);
+});
+
+function unbrokenSpeech(seconds: number): Uint8Array {
+  const samples = new Int16Array(16_000 * seconds).map((_, index) => (index % 3200 < 2560 ? 12_000 : 400) * (index % 2 === 0 ? 1 : -1));
+  return new Uint8Array(samples.buffer);
+}
+
+it('splits speech without a pause so that no chunk passes 25 seconds', async () => {
+  const id = await stoppedMeeting({ mic: { startOffsetMs: 0 }, system: null }, {});
+  await writeFile(store.trackPath(id, 'mic'), unbrokenSpeech(60));
+  vi.stubEnv('FAKE_CLI_NO_WORDS_MODEL', '/models/parakeet.gguf');
+  vi.stubEnv('FAKE_CLI_MODE', 'echo-chunk');
+
+  await transcriber().transcribe(id);
+
+  const meeting = await store.meeting(id);
+  const chunkBytes = (meeting?.turns ?? []).flatMap((turn) => turn.text.split(' ')).map((chunk) => Number(chunk.split(':')[1]));
+  expect(chunkBytes.length).toBeGreaterThanOrEqual(3);
+  expect(Math.max(...chunkBytes)).toBeLessThanOrEqual(25 * 32_000);
+  expect(chunkBytes.reduce((sum, bytes) => sum + bytes, 0)).toBeGreaterThanOrEqual(60 * 32_000);
+  expect(meeting?.turns.at(-1)?.t1Ms).toBe(60_000);
 });
 
 it('skips the silent parts of a track transcribed in chunks', async () => {

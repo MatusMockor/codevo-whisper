@@ -25,13 +25,9 @@ if [[ -n "${FAKE_CLI_FAIL_MODEL:-}" && "$model" == "$FAKE_CLI_FAIL_MODEL" ]]; th
   exit 3
 fi
 
-if [[ -n "${FAKE_CLI_NO_WORDS_MODEL:-}" && "$model" == "$FAKE_CLI_NO_WORDS_MODEL" ]]; then
-  if [[ -z "$output" ]]; then
-    echo "run: unsupported timestamp granularity"
-    exit 1
-  fi
-  printf '%s\n' "${FAKE_CLI_TEXT:-ahoj svet}" > "$output"
-  exit 0
+if [[ -n "${FAKE_CLI_NO_WORDS_MODEL:-}" && "$model" == "$FAKE_CLI_NO_WORDS_MODEL" && -z "$output" ]]; then
+  echo "run: unsupported timestamp granularity"
+  exit 1
 fi
 
 if [[ -n "${FAKE_CLI_DELAY_S:-}" ]]; then
