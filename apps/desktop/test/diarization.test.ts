@@ -3,15 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { parseDiarization } from '../src/main/meetings/diarization';
 
 describe('parseDiarization', () => {
-  it('reads the speaker segments of real Sortformer output in time order', async () => {
+  it('reads the speaker segments of real Nemotron 3 Diarization output in time order', async () => {
     const stdout = await readFile(new URL('./fixtures/transcribe-cli-speakers.txt', import.meta.url), 'utf8');
 
     expect(parseDiarization(stdout)).toEqual([
-      { t0Ms: 320, t1Ms: 2400, speaker: 1 },
-      { t0Ms: 4240, t1Ms: 6640, speaker: 2 },
-      { t0Ms: 7360, t1Ms: 9360, speaker: 1 },
-      { t0Ms: 9760, t1Ms: 12_000, speaker: 2 },
-      { t0Ms: 10_240, t1Ms: 10_640, speaker: 1 },
+      { t0Ms: 320, t1Ms: 2260, speaker: 1 },
+      { t0Ms: 4200, t1Ms: 6520, speaker: 2 },
+      { t0Ms: 7320, t1Ms: 9270, speaker: 1 },
+      { t0Ms: 9720, t1Ms: 12_000, speaker: 2 },
+      { t0Ms: 10_340, t1Ms: 10_590, speaker: 1 },
     ]);
   });
 
