@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { serverProvider, type ChatMessage, type LlmEndpoint } from '../src/main/ai/llm-client';
 import { MeetingNotes } from '../src/main/meetings/meeting-notes';
 import { MeetingStore } from '../src/main/meetings/meeting-store';
+import type { DictationLanguage } from '../src/shared/dictation-languages';
 import { turnLine, type Turn } from '../src/shared/meetings';
 import { completion, json, startFakeLlmServer, type FakeLlmServer } from './fake-llm-server';
 import { RecordingLogger } from './recording-logger';
@@ -78,7 +79,7 @@ async function fixture(name: (typeof FIXTURES)[number]): Promise<NotesFixture> {
   return JSON.parse(await readFile(fileURLToPath(new URL(`./fixtures/notes/${name}.json`, import.meta.url)), 'utf8')) as NotesFixture;
 }
 
-async function promptFor(name: (typeof FIXTURES)[number], language: 'sk' | 'en' | null): Promise<{ system: string; user: string }> {
+async function promptFor(name: (typeof FIXTURES)[number], language: DictationLanguage | null): Promise<{ system: string; user: string }> {
   const fake = await startFakeLlmServer((_request, response) => json(response, 200, completion(NOTES)));
   try {
     const { durationMs, turns } = await fixture(name);
@@ -101,14 +102,23 @@ it.each(FIXTURES)('sends the %s transcript whole and asks for the four headings'
   for (const heading of ['## Zhrnutie', '## Rozhodnutia', '## Otvorené otázky', '## Úlohy']) expect(system).toContain(heading);
 });
 
-it.each(FIXTURES)('gives the model one language rule for the %s transcript', async (name) => {
-  const inMeetingLanguage = await promptFor(name, 'en');
-  const inTranscriptLanguage = await promptFor(name, null);
+it('gives the model one language rule: the meeting language when set, otherwise the transcript language', async () => {
+  const inMeetingLanguage = await promptFor('informal-call', 'en');
+  const inTranscriptLanguage = await promptFor('informal-call', null);
 
   expect(inMeetingLanguage.system).toContain('English');
   expect(inMeetingLanguage.system).not.toMatch(/language of the transcript/i);
   expect(inTranscriptLanguage.system).toMatch(/language of the transcript/i);
   expect(inTranscriptLanguage.system).not.toMatch(/meeting language|language of this meeting|English/);
+});
+
+it.each(['en', 'cs', 'de'] as const)('gives a meeting in %s no Slovak wording to copy and lets it use the first-person pronoun', async (language) => {
+  const { system } = await promptFor('informal-call', language);
+
+  const withoutSpeakerLabels = system.replaceAll('"Ja"', '').replaceAll('"Ostatní"', '').replaceAll('"Hovoriaci N"', '');
+  expect(withoutSpeakerLabels).not.toMatch(/[áäčďéíĺľňóôŕšťúýž]/i);
+  expect(withoutSpeakerLabels).not.toMatch(/\b(zhrnutie|rozhodnutia|hovoriaci|ja|sme|ideme|strana)\b/i);
+  expect(system).not.toMatch(/pronoun/i);
 });
 
 it('tells the model that "Ja" and "Ostatní" are labels and never names', async () => {
