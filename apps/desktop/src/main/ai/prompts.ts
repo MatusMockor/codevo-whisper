@@ -80,7 +80,7 @@ What goes where:
 
 How it reads:
 - Write the way a colleague would sum the meeting up in a message to the team: short sentences, everyday words, and the concrete things people said (names, places, amounts, dates). No officialese, no vague restatement, and no phrasing that sounds translated.
-- Write from the recorder's side. The speaker "Ja" is the recorder, so their lines become first person, and what the group agreed becomes "we".
+- Write from the recorder's side. The recorder is the speaker "Ja", or the speaker named on the "Recorder:" line of the header, so their lines become first person, and what the group agreed becomes "we".
 - "Ja" and "Ostatní" are labels, never names: never write them into the notes. "Ostatní" is everyone on the other end of the call: call them the other side, in the language of the notes. "Hovoriaci N" is one remote speaker without a known name: call them speaker N, in the language of the notes.
 - Any other label on the "Speakers:" line is that participant's real name: use it. Use the names of people who are only mentioned as they were said. Never guess which speaker a mentioned name belongs to.`;
   if (language === 'sk') return `${general}\n\n${NOTES_SLOVAK_WORDING}`;
