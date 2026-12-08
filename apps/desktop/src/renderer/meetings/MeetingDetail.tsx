@@ -91,7 +91,7 @@ export function MeetingDetail({ summary, onNavigate }: MeetingDetailProps) {
           {action.message}
         </p>
       )}
-      <SpeakerTimeline turns={turns} durationMs={summary.durationMs} />
+      <SpeakerTimeline turns={turns} durationMs={summary.durationMs} names={summary.speakerNames} />
       <div className="meeting-body">
         <MeetingNotes summary={summary} meeting={meeting} onNavigate={onNavigate} />
         <MeetingTranscript summary={summary} meeting={meeting} />
