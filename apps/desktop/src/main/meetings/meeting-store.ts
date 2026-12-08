@@ -142,8 +142,7 @@ export class MeetingStore {
   async meeting(id: string): Promise<Meeting | null> {
     const record = this.get(id);
     if (record === null) return null;
-    const turns = await readOptionalFile(join(this.dir, id, TURNS_FILE));
-    return { ...summary(record), turns: turns === null ? [] : (JSON.parse(turns) as Turn[]), notes: await readOptionalFile(join(this.dir, id, NOTES_FILE)) };
+    return { ...summary(record), turns: await this.turns(id), notes: await readOptionalFile(join(this.dir, id, NOTES_FILE)) };
   }
 
   trackPath(id: string, track: MeetingTrack): string {
@@ -176,7 +175,18 @@ export class MeetingStore {
       if (current === undefined) throw new Error(`Unknown meeting ${id}`);
       await rm(join(this.dir, id, NOTES_FILE), { force: true });
       await writeFileAtomic(join(this.dir, id, TURNS_FILE), JSON.stringify(turns));
-      await this.commit({ ...current, phase: { kind: 'ready' }, notesError: null, transcription });
+      await this.commit({ ...current, phase: { kind: 'ready' }, notesError: null, transcription, speakerNames: {} });
+    });
+  }
+
+  renameSpeaker(id: string, label: string, name: string): Promise<void> {
+    return this.queue.run(async () => {
+      const current = this.records.get(id);
+      if (current === undefined) throw new Error(`Unknown meeting ${id}`);
+      if (current.phase.kind !== 'ready') throw new Error(`Meeting ${id} has no finished transcript`);
+      if (!(await this.turns(id)).some((turn) => turn.speaker === label)) throw new Error(`Meeting ${id} has no such speaker`);
+      const others = Object.fromEntries(Object.entries(current.speakerNames).filter(([known]) => known !== label));
+      await this.commit({ ...current, speakerNames: name === '' || name === label ? others : { ...others, [label]: name } });
     });
   }
 
@@ -204,6 +214,11 @@ export class MeetingStore {
       this.logger.error(`Meeting ${id} could not be read`, error);
       return null;
     }
+  }
+
+  private async turns(id: string): Promise<Turn[]> {
+    const turns = await readOptionalFile(join(this.dir, id, TURNS_FILE));
+    return turns === null ? [] : (JSON.parse(turns) as Turn[]);
   }
 
   private async recordedMs(record: MeetingRecord): Promise<number> {
