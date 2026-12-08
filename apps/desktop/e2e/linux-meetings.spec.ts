@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import type { MeetingSummary } from '../src/shared/meetings';
 import { mainWindow } from './app-windows';
 import { createUserDataDir, FAKE_MEDIA_ARGS, launchApp, ONBOARDED, removeUserDataDir } from './launch-app';
+import { stubSaveDialog } from './save-dialog';
 
 const run = promisify(execFile);
 const MODEL = process.env['CW_E2E_MEETING_MODEL'];
@@ -86,17 +87,6 @@ async function ollamaOffers(model: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-async function stubSaveDialog(filePath: string): Promise<void> {
-  await app.evaluate(({ dialog }, target) => {
-    const calls: unknown[] = [];
-    (globalThis as unknown as { saveDialogCalls: unknown[] }).saveDialogCalls = calls;
-    dialog.showSaveDialog = ((...args: unknown[]) => {
-      calls.push(args.at(-1));
-      return Promise.resolve({ canceled: false, filePath: target });
-    });
-  }, filePath);
 }
 
 test.skip(process.platform !== 'linux' || MODEL === undefined || AUDIO === undefined, 'Set CW_E2E_MEETING_MODEL (parakeet-ultra-q8 gguf) and CW_E2E_MEETING_AUDIO to run the meeting e2e');
@@ -212,7 +202,7 @@ test.describe('notes', () => {
     await shot('notes-ready');
 
     const exported = test.info().outputPath('meeting.md');
-    await stubSaveDialog(exported);
+    await stubSaveDialog(app, exported);
     await page.getByRole('button', { name: 'Exportovať do Markdownu' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'exportované do Markdownu' })).toBeVisible();
     const [options] = await app.evaluate(() => (globalThis as unknown as { saveDialogCalls: Array<{ defaultPath: string; filters: unknown }> }).saveDialogCalls);

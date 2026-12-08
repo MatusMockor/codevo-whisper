@@ -4,8 +4,10 @@ import { join } from 'node:path';
 import { consoleLogger } from '../src/main/logging/logger';
 import { MeetingStore } from '../src/main/meetings/meeting-store';
 import type { Turn } from '../src/shared/meetings';
+import { completion, json, startFakeLlmServer } from '../test/fake-llm-server';
 import { mainWindow } from './app-windows';
 import { createUserDataDir, launchApp, ONBOARDED, removeUserDataDir } from './launch-app';
+import { stubSaveDialog } from './save-dialog';
 
 const TURNS: Turn[] = [
   { speaker: 'Ja', t0Ms: 0, t1Ms: 6_000, text: 'Dobrý deň, dnes potrebujeme rozhodnúť termín spustenia.' },
@@ -13,16 +15,24 @@ const TURNS: Turn[] = [
   { speaker: 'Ja', t0Ms: 15_500, t1Ms: 24_000, text: 'Dobre, spustíme v piatok.' },
 ];
 
+const REMOTE_TURNS: Turn[] = [
+  { speaker: 'Ja', t0Ms: 0, t1Ms: 6_000, text: 'Dobrý deň, dnes potrebujeme rozhodnúť termín spustenia.' },
+  { speaker: 'Hovoriaci 1', t0Ms: 6_500, t1Ms: 15_000, text: 'Navrhujem piatok, testy budú hotové vo štvrtok.' },
+  { speaker: 'Hovoriaci 2', t0Ms: 15_500, t1Ms: 20_000, text: 'Piatok mi vyhovuje.' },
+  { speaker: 'Hovoriaci 1', t0Ms: 20_500, t1Ms: 24_000, text: 'Tak v piatok.' },
+];
+const NAMED_NOTES = '## Zhrnutie\n\nPeter navrhol piatok.';
+
 let app: ElectronApplication;
 let page: Page;
 let userDataDir: string;
 
-async function seedMeeting(dir: string): Promise<void> {
+async function seedMeeting(dir: string, turns: Turn[] = TURNS): Promise<void> {
   const store = new MeetingStore(join(dir, 'meetings'), consoleLogger);
   await store.load();
   const { id } = await store.create({ startedAt: Date.UTC(2026, 10, 11, 9, 30), systemAudio: 'recording', systemAudioNote: null });
   await store.update(id, { durationMs: 30_000 });
-  await store.finishTranscript(id, TURNS);
+  await store.finishTranscript(id, turns);
 }
 
 async function start(seed?: (dir: string) => Promise<void>): Promise<void> {
@@ -123,4 +133,68 @@ test('an older meeting opens as Automaticky, and a new language is saved and onl
   await expect(turns).toHaveCount(TURNS.length);
   const [meeting] = await page.evaluate(() => window.codevo.getMeetings());
   expect(meeting).toMatchObject({ language: 'sk', transcription: null, phase: { kind: 'ready' } });
+});
+
+test('a speaker renamed in the transcript carries the name into the timeline, the export and new notes until the name is cleared', async () => {
+  const llm = await startFakeLlmServer((_request, response) => json(response, 200, completion(NAMED_NOTES)));
+  try {
+    await start((dir) => seedMeeting(dir, REMOTE_TURNS));
+    await page.evaluate((aiBaseUrl) => window.codevo.updateSettings({ aiBaseUrl, aiModel: 'fixture' }), llm.baseUrl);
+    const detail = page.getByRole('region', { name: /^Stretnutie / });
+    const turns = detail.getByRole('list', { name: 'Prepis stretnutia' }).getByRole('listitem');
+    const lanes = detail.locator('.lane');
+    await expect(detail.getByRole('img', { name: 'Časová os hovoriacich: Ja, Hovoriaci 1, Hovoriaci 2' })).toBeVisible();
+
+    await turns.nth(1).getByRole('button', { name: 'Premenovať hovoriaceho Hovoriaci 1' }).click();
+    const name = detail.getByRole('textbox', { name: 'Meno hovoriaceho Hovoriaci 1' });
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue('');
+    await name.fill('  Peter ');
+    await name.press('Enter');
+
+    const renamed = detail.getByRole('button', { name: 'Premenovať hovoriaceho Peter' });
+    await expect(renamed).toHaveCount(2);
+    await expect(renamed.first()).toBeFocused();
+    await expect(turns.nth(1)).toHaveClass(/\bspk-2\b/);
+    await expect(turns.nth(3)).toContainText('Peter');
+    await expect(turns.nth(2)).toContainText('Hovoriaci 2');
+    await expect(detail.getByRole('img', { name: 'Časová os hovoriacich: Ja, Peter, Hovoriaci 2' })).toBeVisible();
+    await expect(lanes.nth(1)).toHaveText('Peter');
+    await expect(lanes.nth(1)).toHaveClass(/\bspk-2\b/);
+
+    await renamed.first().click();
+    const again = detail.getByRole('textbox', { name: 'Meno hovoriaceho Hovoriaci 1' });
+    await expect(again).toHaveValue('Peter');
+    await again.fill('Pavol');
+    await again.press('Escape');
+    await expect(renamed).toHaveCount(2);
+
+    const exported = test.info().outputPath('meeting.md');
+    await stubSaveDialog(app, exported);
+    await detail.getByRole('button', { name: 'Exportovať do Markdownu' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'exportované do Markdownu' })).toBeVisible();
+    const markdown = await readFile(exported, 'utf8');
+    expect(markdown).toContain('**[00:06] Peter:** Navrhujem piatok, testy budú hotové vo štvrtok.');
+    expect(markdown).toContain('**[00:15] Hovoriaci 2:** Piatok mi vyhovuje.');
+    expect(markdown).not.toContain('Hovoriaci 1');
+
+    await notes().getByRole('button', { name: 'Vytvoriť poznámky' }).click();
+    await expect(page.getByLabel('Poznámky zo stretnutia')).toHaveText(NAMED_NOTES);
+    const [, user] = (JSON.parse(llm.requests[0]?.body ?? '{}') as { messages: Array<{ content: string }> }).messages;
+    expect(user?.content.split('\n')).toEqual(expect.arrayContaining(['Speakers: Ja, Peter, Hovoriaci 2', '[00:06] Peter: Navrhujem piatok, testy budú hotové vo štvrtok.']));
+    expect(user?.content).not.toContain('Hovoriaci 1');
+
+    await renamed.first().click();
+    await again.fill('');
+    await again.press('Enter');
+
+    await expect(detail.getByRole('button', { name: 'Premenovať hovoriaceho Hovoriaci 1' })).toHaveCount(2);
+    await expect(detail.getByRole('img', { name: 'Časová os hovoriacich: Ja, Hovoriaci 1, Hovoriaci 2' })).toBeVisible();
+    await expect(turns.nth(1)).toHaveClass(/\bspk-2\b/);
+    await expect(page.getByLabel('Poznámky zo stretnutia')).toHaveText(NAMED_NOTES);
+    const [meeting] = await page.evaluate(() => window.codevo.getMeetings());
+    expect(meeting?.speakerNames).toEqual({});
+  } finally {
+    await llm.close();
+  }
 });
