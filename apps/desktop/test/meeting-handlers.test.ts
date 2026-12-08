@@ -12,6 +12,7 @@ function handlers(phase: MeetingRecord['phase'] = { kind: 'ready' }, modelReady 
     meeting: vi.fn(() => Promise.resolve(null)),
     delete: vi.fn(() => Promise.resolve()),
     update: vi.fn(() => Promise.resolve({} as MeetingRecord)),
+    renameSpeaker: vi.fn(() => Promise.resolve()),
   };
   const recorder = { start: vi.fn(() => Promise.reject(new Error('unused'))), stop: vi.fn(() => Promise.resolve(ID)) };
   const transcriber = { transcribe: vi.fn(() => Promise.resolve()), isTranscribing: (id: string) => id === ID && busy.transcribing === true };
@@ -136,4 +137,29 @@ it('keeps the language of a meeting that is recording or transcribing', async ()
     await expect(api.setMeetingLanguage(ID, 'sk')).rejects.toThrow('Jazyk sa nedá zmeniť');
     expect(store.update).not.toHaveBeenCalled();
   }
+});
+
+it('renames a speaker with the tidied name and passes an empty name on to clear it', async () => {
+  const { api, store } = handlers();
+
+  await api.renameMeetingSpeaker(ID, 'Hovoriaci 1', '  Peter   Novák ');
+  await api.renameMeetingSpeaker(ID, 'Ja', ' ');
+
+  expect(store.renameSpeaker.mock.calls).toEqual([
+    [ID, 'Hovoriaci 1', 'Peter Novák'],
+    [ID, 'Ja', ''],
+  ]);
+});
+
+it('rejects a speaker rename with a bad id, label or name', async () => {
+  const { api, store } = handlers();
+
+  await expect(api.renameMeetingSpeaker('../settings', 'Ja', 'Peter')).rejects.toThrow(IpcValidationError);
+  await expect(api.renameMeetingSpeaker(ID, 7, 'Peter')).rejects.toThrow(IpcValidationError);
+  await expect(api.renameMeetingSpeaker(ID, 'Ja', null)).rejects.toThrow(IpcValidationError);
+  await expect(api.renameMeetingSpeaker(ID, 'Ja', 'a'.repeat(61))).rejects.toThrow(IpcValidationError);
+  await expect(api.renameMeetingSpeaker(ID, 'Ja', 'Pe\u0000ter')).rejects.toThrow(IpcValidationError);
+  await expect(api.renameMeetingSpeaker(ID, 'Ja', 'Peter', 'extra')).rejects.toThrow(IpcValidationError);
+
+  expect(store.renameSpeaker).not.toHaveBeenCalled();
 });

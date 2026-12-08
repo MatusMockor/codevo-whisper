@@ -96,6 +96,7 @@ const api: IpcApi = {
   stopMeeting: () => ipcRenderer.invoke(INVOKE_CHANNELS.stopMeeting) as Promise<void>,
   retranscribeMeeting: (id) => ipcRenderer.invoke(INVOKE_CHANNELS.retranscribeMeeting, id) as Promise<void>,
   setMeetingLanguage: (id, language) => ipcRenderer.invoke(INVOKE_CHANNELS.setMeetingLanguage, id, language) as Promise<void>,
+  renameMeetingSpeaker: (id, label, name) => ipcRenderer.invoke(INVOKE_CHANNELS.renameMeetingSpeaker, id, label, name) as Promise<void>,
   deleteMeeting: (id) => ipcRenderer.invoke(INVOKE_CHANNELS.deleteMeeting, id) as Promise<void>,
   generateMeetingNotes: (id) => ipcRenderer.invoke(INVOKE_CHANNELS.generateMeetingNotes, id) as Promise<void>,
   exportMeeting: (id) => ipcRenderer.invoke(INVOKE_CHANNELS.exportMeeting, id) as Promise<boolean>,

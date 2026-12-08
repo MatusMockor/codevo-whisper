@@ -1,5 +1,5 @@
 import { isDictationLanguage, type DictationLanguage } from '../../shared/dictation-languages';
-import { isMeetingId } from '../../shared/meetings';
+import { isMeetingId, speakerNameInput } from '../../shared/meetings';
 import type { MeetingNotes } from '../meetings/meeting-notes';
 import type { MeetingRecorder } from '../meetings/meeting-recorder';
 import type { MeetingStore } from '../meetings/meeting-store';
@@ -11,7 +11,7 @@ import { withoutArguments } from './without-arguments';
 
 export type MeetingHandlerDeps = {
   meetings: {
-    store: Pick<MeetingStore, 'list' | 'get' | 'meeting' | 'delete' | 'update'>;
+    store: Pick<MeetingStore, 'list' | 'get' | 'meeting' | 'delete' | 'update' | 'renameSpeaker'>;
     recorder: Pick<MeetingRecorder, 'start' | 'stop'>;
     transcriber: Pick<MeetingTranscriber, 'transcribe' | 'isTranscribing'>;
     diarizer: Pick<Diarizer, 'view' | 'download' | 'pause' | 'delete'>;
@@ -42,6 +42,7 @@ export function meetingHandlers({ meetings }: MeetingHandlerDeps): HandlerGroup<
   | 'stopMeeting'
   | 'retranscribeMeeting'
   | 'setMeetingLanguage'
+  | 'renameMeetingSpeaker'
   | 'deleteMeeting'
   | 'generateMeetingNotes'
   | 'exportMeeting'
@@ -77,6 +78,12 @@ export function meetingHandlers({ meetings }: MeetingHandlerDeps): HandlerGroup<
       const phase = store.get(valid)?.phase.kind;
       if (phase === 'recording' || phase === 'transcribing') throw new Error(BUSY_LANGUAGE);
       await store.update(valid, { language: next });
+    },
+    renameMeetingSpeaker: async (id, label, name, ...extra) => {
+      const valid = meetingId(id, extra);
+      const given = typeof name === 'string' ? speakerNameInput(name) : null;
+      if (typeof label !== 'string' || given === null) throw new IpcValidationError('Invalid speaker name');
+      await store.renameSpeaker(valid, label, given);
     },
     deleteMeeting: async (id, ...extra) => {
       const valid = meetingId(id, extra);
