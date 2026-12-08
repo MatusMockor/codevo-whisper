@@ -194,6 +194,14 @@ test('a speaker renamed in the transcript carries the name into the timeline, th
     await expect(page.getByLabel('Poznámky zo stretnutia')).toHaveText(NAMED_NOTES);
     const [meeting] = await page.evaluate(() => window.codevo.getMeetings());
     expect(meeting?.speakerNames).toEqual({});
+
+    await detail.getByRole('button', { name: 'Premenovať hovoriaceho Hovoriaci 2' }).click();
+    const long = detail.getByRole('textbox', { name: 'Meno hovoriaceho Hovoriaci 2' });
+    await long.fill('Alexandra Novotná');
+    await long.press('Enter');
+    const who = lanes.nth(2).locator('.who');
+    await expect(who).toHaveText('Alexandra Novotná');
+    expect(await who.evaluate((label) => label.scrollWidth <= label.clientWidth)).toBe(true);
   } finally {
     await llm.close();
   }
