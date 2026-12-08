@@ -139,10 +139,12 @@ export class MeetingStore {
     return this.records.get(id) ?? null;
   }
 
-  async meeting(id: string): Promise<Meeting | null> {
-    const record = this.get(id);
-    if (record === null) return null;
-    return { ...summary(record), turns: await this.turns(id), notes: await readOptionalFile(join(this.dir, id, NOTES_FILE)) };
+  meeting(id: string): Promise<Meeting | null> {
+    return this.queue.run(async () => {
+      const record = this.get(id);
+      if (record === null) return null;
+      return { ...summary(record), turns: await this.turns(id), notes: await readOptionalFile(join(this.dir, id, NOTES_FILE)) };
+    });
   }
 
   trackPath(id: string, track: MeetingTrack): string {

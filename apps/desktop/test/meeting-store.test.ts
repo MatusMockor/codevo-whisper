@@ -241,3 +241,15 @@ it('opens a meeting saved before speakers had names, and drops names that are no
   expect(store.get(other)?.speakerNames).toEqual({ Ja: 'Matúš' });
   expect(await readFile(join(dir, id, 'meeting.json'), 'utf8')).toBe(saved);
 });
+
+it('reads a meeting with the name of a rename that was requested just before', async () => {
+  const store = await loaded();
+  const meeting = await store.create({ startedAt: Date.now(), systemAudio: 'recording', systemAudioNote: null });
+  await store.finishTranscript(meeting.id, [{ speaker: 'Hovoriaci 1', t0Ms: 0, t1Ms: 500, text: 'Ahoj' }]);
+
+  const renamed = store.renameSpeaker(meeting.id, 'Hovoriaci 1', 'Peter');
+  const read = store.meeting(meeting.id);
+  await renamed;
+
+  await expect(read).resolves.toMatchObject({ speakerNames: { 'Hovoriaci 1': 'Peter' } });
+});
