@@ -1,0 +1,21 @@
+{
+  "title": "Telefonát o sobote",
+  "durationMs": 110000,
+  "turns": [
+    { "speaker": "Ja", "t0Ms": 0, "t1Ms": 4000, "text": "Ahoj, ako sa máš? Počuješ ma dobre?" },
+    { "speaker": "Ostatní", "t0Ms": 4500, "t1Ms": 9000, "text": "Ahoj, počujem. Mám sa fajn, len som trochu nachladnutá." },
+    { "speaker": "Ja", "t0Ms": 9500, "t1Ms": 16000, "text": "No a Danka ti už odpísala ohľadom tých trhov? Či ide s nami v sobotu?" },
+    { "speaker": "Ostatní", "t0Ms": 16500, "t1Ms": 24000, "text": "Odpísala, že ide, ale až poobede, lebo doobeda má deti. Takže okolo druhej." },
+    { "speaker": "Ja", "t0Ms": 24500, "t1Ms": 31000, "text": "Dobre, tak poďme na druhú. A stretneme sa u nás doma, alebo rovno v meste?" },
+    { "speaker": "Ostatní", "t0Ms": 31500, "t1Ms": 40000, "text": "Ja by som išla rovno do mesta, pri fontáne na námestí. Parkovať sa tam aj tak nedá, pôjdeme električkou." },
+    { "speaker": "Ja", "t0Ms": 40500, "t1Ms": 47000, "text": "Okej, pri fontáne o druhej. Ja zoberiem termosku s čajom, nech nemusíme stáť v rade na punč." },
+    { "speaker": "Ostatní", "t0Ms": 47500, "t1Ms": 55000, "text": "Super. A čo darčeky pre mamu, kúpime tam niečo, alebo to necháme na budúci týždeň?" },
+    { "speaker": "Ja", "t0Ms": 55500, "t1Ms": 63000, "text": "Neviem, pozrieme sa, čo tam budú mať. Keď nič, tak to objednám cez internet." },
+    { "speaker": "Ostatní", "t0Ms": 63500, "t1Ms": 71000, "text": "Dobre. Ešte neviem, či príde aj Mišo, mal mať službu. Napíšem mu večer." },
+    { "speaker": "Ja", "t0Ms": 71500, "t1Ms": 78000, "text": "Napíš a daj mi vedieť, nech viem, koľko nás bude. Ja ešte napíšem Danke, že o druhej pri fontáne." },
+    { "speaker": "Ostatní", "t0Ms": 78500, "t1Ms": 84000, "text": "Jasné. A zober si rukavice, v sobotu má byť mínus päť." },
+    { "speaker": "Ja", "t0Ms": 84500, "t1Ms": 90000, "text": "Zoberiem. Tak sa lieč, nech si do soboty v poriadku." },
+    { "speaker": "Ostatní", "t0Ms": 90500, "t1Ms": 95000, "text": "Budem. Tak ahoj, v sobotu." },
+    { "speaker": "Ja", "t0Ms": 95500, "t1Ms": 98000, "text": "Ahoj, maj sa." }
+  ]
+}
