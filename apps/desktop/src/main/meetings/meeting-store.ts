@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDictationLanguage, type DictationLanguage } from '../../shared/dictation-languages';
-import { isMeetingId, MEETING_DATE, MEETING_LANGUAGE_NOTES, type Meeting, type MeetingPhase, type MeetingSummary, type MeetingTrack, type MeetingTranscription, type NotesFailure, type SystemAudio, type Turn } from '../../shared/meetings';
+import { isMeetingId, MEETING_DATE, MEETING_LANGUAGE_NOTES, type Meeting, type MeetingPhase, type MeetingSummary, type MeetingTrack, type MeetingTranscription, type NotesFailure, type SpeakerNames, type SystemAudio, type Turn } from '../../shared/meetings';
 import { PCM_BYTES_PER_SECOND } from '../../shared/pcm';
 import { writeFileAtomic } from '../fs/atomic-write';
 import { readOptionalFile } from '../fs/read-optional-file';
@@ -75,6 +75,11 @@ function isTranscription(value: unknown): value is MeetingTranscription {
   return isPlainRecord(value) && (value['language'] === null || isDictationLanguage(value['language'])) && typeof value['model'] === 'string' && (value['note'] === null || MEETING_LANGUAGE_NOTES.some((note) => note === value['note']));
 }
 
+function parseSpeakerNames(value: unknown): SpeakerNames {
+  if (!isPlainRecord(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== ''));
+}
+
 function parseRecord(text: string, id: string): MeetingRecord | null {
   const value: unknown = JSON.parse(text);
   if (!isPlainRecord(value) || value['id'] !== id || typeof value['title'] !== 'string' || !Number.isFinite(value['startedAt']) || !Number.isFinite(value['durationMs'])) return null;
@@ -94,11 +99,12 @@ function parseRecord(text: string, id: string): MeetingRecord | null {
     notesError: isNotesFailure(value['notesError']) ? value['notesError'] : null,
     language: isDictationLanguage(value['language']) ? value['language'] : null,
     transcription: isTranscription(value['transcription']) ? value['transcription'] : null,
+    speakerNames: parseSpeakerNames(value['speakerNames']),
   };
 }
 
-function summary({ id, title, startedAt, durationMs, phase, systemAudio, systemAudioNote, notesPending, notesError, language, transcription }: MeetingRecord): MeetingSummary {
-  return { id, title, startedAt, durationMs, phase, systemAudio, systemAudioNote, notesPending, notesError, language, transcription };
+function summary({ id, title, startedAt, durationMs, phase, systemAudio, systemAudioNote, notesPending, notesError, language, transcription, speakerNames }: MeetingRecord): MeetingSummary {
+  return { id, title, startedAt, durationMs, phase, systemAudio, systemAudioNote, notesPending, notesError, language, transcription, speakerNames };
 }
 
 export class MeetingStore {
@@ -148,7 +154,7 @@ export class MeetingStore {
     return this.queue.run(async () => {
       const id = meetingId(meeting.startedAt);
       await mkdir(join(this.dir, id), { recursive: true, mode: 0o700 });
-      const record: MeetingRecord = { id, title: `Stretnutie ${MEETING_DATE.format(meeting.startedAt)}`, durationMs: 0, phase: { kind: 'recording' }, tracks: { mic: null, system: null }, notesPending: false, notesError: null, language: null, transcription: null, ...meeting };
+      const record: MeetingRecord = { id, title: `Stretnutie ${MEETING_DATE.format(meeting.startedAt)}`, durationMs: 0, phase: { kind: 'recording' }, tracks: { mic: null, system: null }, notesPending: false, notesError: null, language: null, transcription: null, speakerNames: {}, ...meeting };
       await this.commit(record);
       return record;
     });

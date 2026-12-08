@@ -3,7 +3,7 @@ import { defaultMeetingLanguage, languageNote, meetingLanguageOrder, retranscrib
 import { AUTO_LANGUAGES, LANGUAGE_NAMES, LANGUAGE_ORDER } from '../src/shared/dictation-languages';
 import type { MeetingSummary } from '../src/shared/meetings';
 
-const MEETING: MeetingSummary = { id: '20261107-090503-abcdef', title: 'Stretnutie', startedAt: 1, durationMs: 110_000, phase: { kind: 'ready' }, systemAudio: 'recording', systemAudioNote: null, notesPending: false, notesError: null, language: null, transcription: null };
+const MEETING: MeetingSummary = { id: '20261107-090503-abcdef', title: 'Stretnutie', startedAt: 1, durationMs: 110_000, phase: { kind: 'ready' }, systemAudio: 'recording', systemAudioNote: null, notesPending: false, notesError: null, language: null, transcription: null, speakerNames: {} };
 
 it('offers the dictation languages first, then every other language once', () => {
   const order = meetingLanguageOrder({ mode: 'selected', selected: ['de', 'sk'] });

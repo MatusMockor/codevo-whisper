@@ -98,7 +98,7 @@ it.each(FIXTURES)('sends the %s transcript whole and asks for the four headings'
 
   const { system, user } = await promptFor(name, 'sk');
 
-  expect(user.split('\n').slice(-turns.length)).toEqual(turns.map(turnLine));
+  expect(user.split('\n').slice(-turns.length)).toEqual(turns.map((turn) => turnLine(turn, {})));
   for (const heading of ['## Zhrnutie', '## Rozhodnutia', '## Otvorené otázky', '## Úlohy']) expect(system).toContain(heading);
 });
 

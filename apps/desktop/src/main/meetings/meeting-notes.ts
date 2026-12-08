@@ -17,7 +17,7 @@ const NOT_READY = 'Poznámky sa dajú vytvoriť len z hotového prepisu.';
 
 function transcript({ title, startedAt, durationMs, turns }: Meeting): string {
   const speakers = [...new Set(turns.map((turn) => turn.speaker))];
-  return [`Title: ${title}`, `Date: ${MEETING_DATE.format(startedAt)}`, `Duration: ${formatClock(durationMs)}`, `Speakers: ${speakers.join(', ')}`, '', 'Transcript:', ...turns.map(turnLine)].join('\n');
+  return [`Title: ${title}`, `Date: ${MEETING_DATE.format(startedAt)}`, `Duration: ${formatClock(durationMs)}`, `Speakers: ${speakers.join(', ')}`, '', 'Transcript:', ...turns.map((turn) => turnLine(turn, {}))].join('\n');
 }
 
 export class MeetingNotes {

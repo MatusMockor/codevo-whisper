@@ -14,6 +14,7 @@ const MEETING: Meeting = {
   transcription: null,
   notesPending: false,
   notesError: null,
+  speakerNames: {},
   turns: [
     { speaker: 'Ja', t0Ms: 0, t1Ms: 2_000, text: 'Dobrý deň.' },
     { speaker: 'Hovoriaci 2', t0Ms: 65_400, t1Ms: 70_000, text: 'Piatok nám vyhovuje.' },
@@ -41,6 +42,14 @@ it('exports the title, date, duration, notes and then the transcript', () => {
       '',
     ].join('\n'),
   );
+});
+
+it('exports the transcript under the names given to its speakers', () => {
+  const markdown = meetingMarkdown({ ...MEETING, speakerNames: { 'Hovoriaci 2': 'Peter Novák' } });
+
+  expect(markdown).toContain('**[00:00] Ja:** Dobrý deň.');
+  expect(markdown).toContain('**[01:05] Peter Novák:** Piatok nám vyhovuje.');
+  expect(markdown).not.toContain('Hovoriaci 2');
 });
 
 it('exports only the transcript when there are no notes yet', () => {
