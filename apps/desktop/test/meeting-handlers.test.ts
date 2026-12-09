@@ -13,6 +13,7 @@ function handlers(phase: MeetingRecord['phase'] = { kind: 'ready' }, modelReady 
     delete: vi.fn(() => Promise.resolve()),
     update: vi.fn(() => Promise.resolve({} as MeetingRecord)),
     renameSpeaker: vi.fn(() => Promise.resolve()),
+    turnAudio: vi.fn(() => Promise.resolve(new Uint8Array([1, 2]))),
   };
   const recorder = { start: vi.fn(() => Promise.reject(new Error('unused'))), stop: vi.fn(() => Promise.resolve(ID)) };
   const transcriber = { transcribe: vi.fn(() => Promise.resolve()), isTranscribing: (id: string) => id === ID && busy.transcribing === true };
@@ -162,4 +163,17 @@ it('rejects a speaker rename with a bad id, label or name', async () => {
   await expect(api.renameMeetingSpeaker(ID, 'Ja', 'Peter', 'extra')).rejects.toThrow(IpcValidationError);
 
   expect(store.renameSpeaker).not.toHaveBeenCalled();
+});
+
+it('reads the audio of a turn only for a valid id, time and speaker', async () => {
+  const { api, store } = handlers();
+
+  await expect(api.getMeetingTurnAudio(ID, 2000, 'Ja')).resolves.toEqual(new Uint8Array([1, 2]));
+  await expect(api.getMeetingTurnAudio('../settings', 2000, 'Ja')).rejects.toThrow(IpcValidationError);
+  await expect(api.getMeetingTurnAudio(ID, '2000', 'Ja')).rejects.toThrow(IpcValidationError);
+  await expect(api.getMeetingTurnAudio(ID, Number.NaN, 'Ja')).rejects.toThrow(IpcValidationError);
+  await expect(api.getMeetingTurnAudio(ID, 2000, 7)).rejects.toThrow(IpcValidationError);
+  await expect(api.getMeetingTurnAudio(ID, 2000, 'Ja', 'extra')).rejects.toThrow(IpcValidationError);
+
+  expect(store.turnAudio.mock.calls).toEqual([[ID, 2000, 'Ja']]);
 });

@@ -835,6 +835,35 @@
   color: var(--ink-2);
 }
 
+.turn-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+}
+
+.turn-head .load-error {
+  flex-basis: 100%;
+}
+
+.turn-play {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-3);
+}
+
+.turn-play:hover,
+.turn-play:focus-visible,
+.turn-play[aria-pressed='true'] {
+  color: var(--spk);
+}
+
 .turn-name {
   padding: 0;
   border: 0;

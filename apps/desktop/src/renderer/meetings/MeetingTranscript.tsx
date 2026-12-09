@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { formatClock, MAX_SPEAKER_NAME_CHARS, speakerName, speakerNameInput, type Meeting, type MeetingSummary } from '../../shared/meetings';
+import { formatClock, MAX_SPEAKER_NAME_CHARS, speakerName, speakerNameInput, type Meeting, type MeetingSummary, type Turn } from '../../shared/meetings';
+import { Glyph } from '../components/Glyph';
 import type { Live } from '../home/live-value';
 import { phaseLabel } from './meeting-copy';
 import { speakerTone } from './speaker-lanes';
+import { useTurnPlayer } from './use-turn-player';
 
 type TranscriptProps = { summary: MeetingSummary; meeting: Live<Meeting | null> };
 
@@ -80,8 +82,11 @@ function TurnSpeaker({ meetingId, label, shown }: TurnSpeakerProps) {
   );
 }
 
+const turnKey = (turn: Turn) => `${turn.t0Ms}-${turn.speaker}`;
+
 function TranscriptBody({ summary, meeting }: TranscriptProps) {
   const { phase } = summary;
+  const player = useTurnPlayer(summary.id);
   if (phase.kind === 'failed') {
     return (
       <p className="load-error" role="alert">
@@ -110,18 +115,35 @@ function TranscriptBody({ summary, meeting }: TranscriptProps) {
     return <p className="empty">V nahrávke sa nenašla žiadna reč.</p>;
   }
   return (
-    <ol className="meeting-transcript" aria-label="Prepis stretnutia">
-      {meeting.value.turns.map((turn) => (
-        <li key={`${turn.t0Ms}-${turn.speaker}`} className={`turn spk-${speakerTone(turn.speaker)}`}>
-          <time>{formatClock(turn.t0Ms)}</time>
-          <span className="turn-bar" aria-hidden="true" />
-          <div>
-            <TurnSpeaker meetingId={summary.id} label={turn.speaker} shown={speakerName(summary.speakerNames, turn.speaker)} />
-            <p>{turn.text}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
+    <>
+      {player.failed && (
+        <p className="load-error" role="alert">
+          Nahrávku sa nepodarilo prehrať.
+        </p>
+      )}
+      <ol className="meeting-transcript" aria-label="Prepis stretnutia">
+        {meeting.value.turns.map((turn) => {
+          const key = turnKey(turn);
+          const playing = player.playing === key;
+          const label = `${playing ? 'Zastaviť' : 'Prehrať'} úsek ${formatClock(turn.t0Ms)}`;
+          return (
+            <li key={key} className={`turn spk-${speakerTone(turn.speaker)}`}>
+              <time>{formatClock(turn.t0Ms)}</time>
+              <span className="turn-bar" aria-hidden="true" />
+              <div>
+                <div className="turn-head">
+                  <TurnSpeaker meetingId={summary.id} label={turn.speaker} shown={speakerName(summary.speakerNames, turn.speaker)} />
+                  <button type="button" className="turn-play" aria-label={label} title={label} aria-pressed={playing} onClick={() => player.toggle(key, turn)}>
+                    <Glyph name={playing ? 'stop' : 'play'} size="sm" />
+                  </button>
+                </div>
+                <p>{turn.text}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }
 
