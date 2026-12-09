@@ -9,7 +9,7 @@ it('formats a clock as mm:ss and adds hours past one hour', () => {
 });
 
 it('renders a turn as [mm:ss] Speaker: text', () => {
-  expect(turnLine({ speaker: 'Ostatní', t0Ms: 7280, t1Ms: 9360, text: 'And so my fellow Americans' })).toBe('[00:07] Ostatní: And so my fellow Americans');
+  expect(turnLine({ speaker: 'Ostatní', t0Ms: 7280, t1Ms: 9360, text: 'And so my fellow Americans' }, {})).toBe('[00:07] Ostatní: And so my fellow Americans');
 });
 
 it('names every phase and system audio state in Slovak', () => {

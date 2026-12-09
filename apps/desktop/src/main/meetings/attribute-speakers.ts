@@ -1,4 +1,4 @@
-import type { MeetingTrack, SpeakerSegment, Turn, Word } from '../../shared/meetings';
+import { OWN_SPEAKER, type MeetingTrack, type SpeakerSegment, type Turn, type Word } from '../../shared/meetings';
 
 export type TrackWords = { track: MeetingTrack; startOffsetMs: number; words: Word[]; segments?: SpeakerSegment[] };
 
@@ -7,7 +7,7 @@ type SpokenWord = Word & { speaker: string };
 const TURN_GAP_MS = 2000;
 const NEAREST_SEGMENT_MS = 1000;
 
-const TRACK_SPEAKERS: Record<MeetingTrack, string> = { mic: 'Ja', system: 'Ostatní' };
+const TRACK_SPEAKERS: Record<MeetingTrack, string> = { mic: OWN_SPEAKER, system: 'Ostatní' };
 
 function speakerAt(segments: readonly SpeakerSegment[], word: Word): number | null {
   const midpoint = (word.t0Ms + word.t1Ms) / 2;

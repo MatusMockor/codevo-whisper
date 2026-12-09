@@ -164,3 +164,92 @@ it('drops the notes and their failure when a new transcript replaces the old one
     await expect(current.meeting(meeting.id)).resolves.toMatchObject({ phase: { kind: 'ready' }, turns: [{ text: 'Vydanie bude v pondelok.' }], notes: null, notesError: null });
   }
 });
+
+const SPOKEN = [
+  { speaker: 'Ja', t0Ms: 0, t1Ms: 500, text: 'Ahoj' },
+  { speaker: 'Hovoriaci 1', t0Ms: 600, t1Ms: 900, text: 'Dobrý deň' },
+];
+
+async function transcribed(): Promise<{ store: MeetingStore; id: string }> {
+  const store = await loaded();
+  const { id } = await store.create({ startedAt: Date.now(), systemAudio: 'recording', systemAudioNote: null });
+  await store.finishTranscript(id, SPOKEN);
+  return { store, id };
+}
+
+it('renames a speaker of a finished meeting, tells listeners and keeps the name across a reload', async () => {
+  const { store, id } = await transcribed();
+  const seen: unknown[] = [];
+  store.onChange((list) => seen.push(list[0]?.speakerNames));
+  const transcript = await readFile(join(dir, id, 'transcript.json'), 'utf8');
+
+  await store.renameSpeaker(id, 'Hovoriaci 1', 'Peter');
+  await store.renameSpeaker(id, 'Ja', 'Matúš');
+
+  expect(seen).toEqual([{ 'Hovoriaci 1': 'Peter' }, { 'Hovoriaci 1': 'Peter', Ja: 'Matúš' }]);
+  const reloaded = await loaded();
+  await expect(reloaded.meeting(id)).resolves.toMatchObject({ speakerNames: { 'Hovoriaci 1': 'Peter', Ja: 'Matúš' }, turns: SPOKEN });
+  expect(await readFile(join(dir, id, 'transcript.json'), 'utf8')).toBe(transcript);
+});
+
+it('gives a speaker the original label back for an empty name or the label itself', async () => {
+  const { store, id } = await transcribed();
+  await store.renameSpeaker(id, 'Hovoriaci 1', 'Peter');
+  await store.renameSpeaker(id, 'Ja', 'Matúš');
+
+  await store.renameSpeaker(id, 'Hovoriaci 1', '');
+  await store.renameSpeaker(id, 'Ja', 'Ja');
+
+  expect(store.get(id)?.speakerNames).toEqual({});
+  expect((await loaded()).get(id)?.speakerNames).toEqual({});
+});
+
+it('refuses to rename in an unknown or unfinished meeting, or a label the transcript does not have', async () => {
+  const { store, id } = await transcribed();
+  const recording = await store.create({ startedAt: Date.now() + 1000, systemAudio: 'recording', systemAudioNote: null });
+
+  await expect(store.renameSpeaker('20261107-090503-abcdef', 'Ja', 'Matúš')).rejects.toThrow('Unknown meeting');
+  await expect(store.renameSpeaker(recording.id, 'Ja', 'Matúš')).rejects.toThrow();
+  await expect(store.renameSpeaker(id, 'Hovoriaci 2', 'Peter')).rejects.toThrow();
+  await expect(store.renameSpeaker(id, 'toString', 'Peter')).rejects.toThrow();
+
+  expect(store.list().map((meeting) => meeting.speakerNames)).toEqual([{}, {}]);
+});
+
+it('forgets the names when the meeting is transcribed again', async () => {
+  const { store, id } = await transcribed();
+  await store.renameSpeaker(id, 'Hovoriaci 1', 'Peter');
+
+  await store.finishTranscript(id, SPOKEN);
+
+  expect(store.get(id)?.speakerNames).toEqual({});
+});
+
+it('opens a meeting saved before speakers had names, and drops names that are not text', async () => {
+  const id = '20261107-090503-abcdef';
+  const other = '20261107-090504-abcdef';
+  const record = { title: 'Stretnutie', startedAt: 1, durationMs: 2, phase: { kind: 'ready' }, systemAudio: 'recording', systemAudioNote: null, tracks: { mic: null, system: null } };
+  await mkdir(join(dir, id), { recursive: true });
+  await mkdir(join(dir, other), { recursive: true });
+  const saved = JSON.stringify({ id, ...record });
+  await writeFile(join(dir, id, 'meeting.json'), saved);
+  await writeFile(join(dir, other, 'meeting.json'), JSON.stringify({ id: other, ...record, speakerNames: { Ja: 'Matúš', Ostatní: '', 'Hovoriaci 1': 7 } }));
+
+  const store = await loaded();
+
+  expect(store.get(id)?.speakerNames).toEqual({});
+  expect(store.get(other)?.speakerNames).toEqual({ Ja: 'Matúš' });
+  expect(await readFile(join(dir, id, 'meeting.json'), 'utf8')).toBe(saved);
+});
+
+it('reads a meeting with the name of a rename that was requested just before', async () => {
+  const store = await loaded();
+  const meeting = await store.create({ startedAt: Date.now(), systemAudio: 'recording', systemAudioNote: null });
+  await store.finishTranscript(meeting.id, [{ speaker: 'Hovoriaci 1', t0Ms: 0, t1Ms: 500, text: 'Ahoj' }]);
+
+  const renamed = store.renameSpeaker(meeting.id, 'Hovoriaci 1', 'Peter');
+  const read = store.meeting(meeting.id);
+  await renamed;
+
+  await expect(read).resolves.toMatchObject({ speakerNames: { 'Hovoriaci 1': 'Peter' } });
+});

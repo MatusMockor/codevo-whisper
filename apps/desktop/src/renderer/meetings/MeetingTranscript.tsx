@@ -1,10 +1,84 @@
-import { useId } from 'react';
-import { formatClock, type Meeting, type MeetingSummary } from '../../shared/meetings';
+import { useEffect, useId, useRef, useState } from 'react';
+import { formatClock, MAX_SPEAKER_NAME_CHARS, speakerName, speakerNameInput, type Meeting, type MeetingSummary } from '../../shared/meetings';
 import type { Live } from '../home/live-value';
 import { phaseLabel } from './meeting-copy';
 import { speakerTone } from './speaker-lanes';
 
 type TranscriptProps = { summary: MeetingSummary; meeting: Live<Meeting | null> };
+
+type TurnSpeakerProps = { meetingId: string; label: string; shown: string };
+
+type Editing = { kind: 'idle' } | { kind: 'editing' } | { kind: 'failed' };
+
+function TurnSpeaker({ meetingId, label, shown }: TurnSpeakerProps) {
+  const [state, setState] = useState<Editing>({ kind: 'idle' });
+  const button = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
+  const open = useRef(false);
+  const editing = state.kind === 'editing';
+  const given = shown === label ? '' : shown;
+
+  useEffect(() => {
+    if (editing || !refocus.current) return;
+    refocus.current = false;
+    button.current?.focus();
+  }, [editing]);
+
+  function close(value: string | null, focusButton: boolean): void {
+    if (!open.current) return;
+    open.current = false;
+    refocus.current = focusButton;
+    const name = value === null ? given : speakerNameInput(value);
+    if (name === null) {
+      setState({ kind: 'failed' });
+      return;
+    }
+    setState({ kind: 'idle' });
+    if (name === given) return;
+    window.codevo.renameMeetingSpeaker(meetingId, label, name).catch((error: unknown) => {
+      console.error('Renaming the speaker failed', error);
+      setState({ kind: 'failed' });
+    });
+  }
+
+  if (editing) {
+    return (
+      <input
+        className="turn-name-input"
+        type="text"
+        autoFocus
+        autoComplete="off"
+        spellCheck={false}
+        maxLength={MAX_SPEAKER_NAME_CHARS}
+        defaultValue={given}
+        placeholder={label}
+        aria-label={`Meno hovoriaceho ${label}`}
+        onBlur={(event) => close(event.target.value, false)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            close(event.currentTarget.value, true);
+          }
+          if (event.key === 'Escape') close(null, true);
+        }}
+      />
+    );
+  }
+  return (
+    <>
+      <b>
+        <button ref={button} type="button" className="turn-name" aria-label={`Premenovať hovoriaceho ${shown}`} title="Premenovať hovoriaceho" onClick={() => { open.current = true; setState({ kind: 'editing' }); }}>
+          {shown}
+        </button>
+      </b>
+      {state.kind === 'failed' && (
+        <p className="load-error" role="alert">
+          Meno sa nepodarilo uložiť. Skúste to znova.
+        </p>
+      )}
+    </>
+  );
+}
 
 function TranscriptBody({ summary, meeting }: TranscriptProps) {
   const { phase } = summary;
@@ -42,7 +116,7 @@ function TranscriptBody({ summary, meeting }: TranscriptProps) {
           <time>{formatClock(turn.t0Ms)}</time>
           <span className="turn-bar" aria-hidden="true" />
           <div>
-            <b>{turn.speaker}</b>
+            <TurnSpeaker meetingId={summary.id} label={turn.speaker} shown={speakerName(summary.speakerNames, turn.speaker)} />
             <p>{turn.text}</p>
           </div>
         </li>

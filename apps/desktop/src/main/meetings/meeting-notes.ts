@@ -1,4 +1,4 @@
-import { formatClock, MEETING_DATE, turnLine, type Meeting, type NotesFailure } from '../../shared/meetings';
+import { formatClock, MEETING_DATE, OWN_SPEAKER, speakerName, turnLine, type Meeting, type NotesFailure } from '../../shared/meetings';
 import { LlmError, type Complete } from '../ai/llm-client';
 import { notesMessages } from '../ai/prompts';
 import type { Logger } from '../logging/logger';
@@ -15,9 +15,10 @@ const NOTES_TIMEOUT_MS = 300_000;
 const MAX_TRANSCRIPT_CHARS = 200_000;
 const NOT_READY = 'Poznámky sa dajú vytvoriť len z hotového prepisu.';
 
-function transcript({ title, startedAt, durationMs, turns }: Meeting): string {
-  const speakers = [...new Set(turns.map((turn) => turn.speaker))];
-  return [`Title: ${title}`, `Date: ${MEETING_DATE.format(startedAt)}`, `Duration: ${formatClock(durationMs)}`, `Speakers: ${speakers.join(', ')}`, '', 'Transcript:', ...turns.map(turnLine)].join('\n');
+function transcript({ title, startedAt, durationMs, turns, speakerNames }: Meeting): string {
+  const speakers = [...new Set(turns.map((turn) => speakerName(speakerNames, turn.speaker)))];
+  const recorder = Object.hasOwn(speakerNames, OWN_SPEAKER) ? [`Recorder: ${speakerName(speakerNames, OWN_SPEAKER)}`] : [];
+  return [`Title: ${title}`, `Date: ${MEETING_DATE.format(startedAt)}`, `Duration: ${formatClock(durationMs)}`, `Speakers: ${speakers.join(', ')}`, ...recorder, '', 'Transcript:', ...turns.map((turn) => turnLine(turn, speakerNames))].join('\n');
 }
 
 export class MeetingNotes {
@@ -72,7 +73,7 @@ export class MeetingNotes {
     if (complete === null) return 'not-configured';
     const text = transcript(meeting);
     if (text.length > MAX_TRANSCRIPT_CHARS) return 'too-long';
-    const notes = await complete(notesMessages(text, meeting.language), { timeoutMs: this.deps.timeoutMs ?? NOTES_TIMEOUT_MS, signal: this.controller.signal });
+    const notes = await complete(notesMessages(text, meeting.language, Object.hasOwn(meeting.speakerNames, OWN_SPEAKER)), { timeoutMs: this.deps.timeoutMs ?? NOTES_TIMEOUT_MS, signal: this.controller.signal });
     if (notes === '') return 'bad-response';
     await this.deps.store.writeNotes(id, notes);
     return null;

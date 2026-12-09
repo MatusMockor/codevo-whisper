@@ -26,6 +26,14 @@ export type MeetingLanguageNote = (typeof MEETING_LANGUAGE_NOTES)[number];
 
 export type MeetingTranscription = { language: DictationLanguage | null; model: string; note: MeetingLanguageNote | null };
 
+export type SpeakerNames = Readonly<Record<string, string>>;
+
+export const OWN_SPEAKER = 'Ja';
+
+export const MAX_SPEAKER_NAME_CHARS = 60;
+
+const CONTROL_CHARACTERS = /[\p{Cc}\p{Cf}]/u;
+
 export type MeetingSummary = {
   id: string;
   title: string;
@@ -38,6 +46,7 @@ export type MeetingSummary = {
   notesError: NotesFailure | null;
   language: DictationLanguage | null;
   transcription: MeetingTranscription | null;
+  speakerNames: SpeakerNames;
 };
 
 export type Meeting = MeetingSummary & { turns: Turn[]; notes: string | null };
@@ -59,6 +68,15 @@ export function formatClock(ms: number): string {
   return hours === 0 ? clock : `${hours}:${clock}`;
 }
 
-export function turnLine(turn: Turn): string {
-  return `[${formatClock(turn.t0Ms)}] ${turn.speaker}: ${turn.text}`;
+export function speakerName(names: SpeakerNames, label: string): string {
+  return Object.hasOwn(names, label) ? (names[label] ?? label) : label;
+}
+
+export function speakerNameInput(value: string): string | null {
+  const name = value.trim().replace(/\s+/g, ' ');
+  return name.length > MAX_SPEAKER_NAME_CHARS || CONTROL_CHARACTERS.test(name) ? null : name;
+}
+
+export function turnLine(turn: Turn, names: SpeakerNames): string {
+  return `[${formatClock(turn.t0Ms)}] ${speakerName(names, turn.speaker)}: ${turn.text}`;
 }

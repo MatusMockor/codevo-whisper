@@ -7,7 +7,7 @@ import { serverProvider, type ChatMessage, type LlmEndpoint } from '../src/main/
 import { MeetingNotes } from '../src/main/meetings/meeting-notes';
 import { MeetingStore } from '../src/main/meetings/meeting-store';
 import type { DictationLanguage } from '../src/shared/dictation-languages';
-import { turnLine, type Turn } from '../src/shared/meetings';
+import { MEETING_DATE, turnLine, type Turn } from '../src/shared/meetings';
 import { completion, json, startFakeLlmServer, type FakeLlmServer } from './fake-llm-server';
 import { RecordingLogger } from './recording-logger';
 
@@ -71,6 +71,45 @@ it('stores the notes from one completion over the meeting header and one line pe
   await expect(store.meeting(id)).resolves.toMatchObject({ notes: NOTES, notesPending: false, notesError: null });
 });
 
+async function userMessage(renames: ReadonlyArray<readonly [label: string, name: string]>): Promise<{ user: string; system: string; title: string }> {
+  server = await startFakeLlmServer((_request, response) => json(response, 200, completion(NOTES)));
+  const { store, id } = await readyMeeting();
+  for (const [label, name] of renames) await store.renameSpeaker(id, label, name);
+  await notesFor(store, endpoint(server)).generate(id);
+  const [system, user] = sentMessages(server);
+  return { user: user?.content ?? '', system: system?.content ?? '', title: store.get(id)?.title ?? '' };
+}
+
+it('sends a meeting without renamed speakers exactly as before speakers had names', async () => {
+  const { user, system, title } = await userMessage([]);
+
+  expect(system).toContain('- Write from the recorder\'s side. The speaker "Ja" is the recorder, so their lines become first person, and what the group agreed becomes "we".');
+  expect(system).not.toContain('Recorder:');
+
+  expect(user).toBe(
+    [`Title: ${title}`, `Date: ${MEETING_DATE.format(new Date(2026, 10, 7, 9, 5))}`, 'Duration: 12:34', 'Speakers: Ja, Hovoriaci 1', '', 'Transcript:', '[00:00] Ja: Dobrý deň, poďme na termín.', '[01:05] Hovoriaci 1: Piatok nám vyhovuje.'].join('\n'),
+  );
+});
+
+it('sends the given names instead of the labels', async () => {
+  const { user } = await userMessage([['Hovoriaci 1', 'Peter']]);
+
+  const lines = user.split('\n');
+  expect(lines).toContain('Speakers: Ja, Peter');
+  expect(lines.slice(-2)).toEqual(['[00:00] Ja: Dobrý deň, poďme na termín.', '[01:05] Peter: Piatok nám vyhovuje.']);
+  expect(user).not.toContain('Hovoriaci 1');
+  expect(user).not.toContain('Recorder:');
+});
+
+it('names the recorder on its own header line once "Ja" has a name, so the notes stay first person', async () => {
+  const { user, system } = await userMessage([['Ja', 'Matúš']]);
+
+  const lines = user.split('\n');
+  expect(lines.slice(3, 6)).toEqual(['Speakers: Matúš, Hovoriaci 1', 'Recorder: Matúš', '']);
+  expect(lines.at(-2)).toBe('[00:00] Matúš: Dobrý deň, poďme na termín.');
+  expect(system).toContain('The recorder is the speaker "Ja", or the speaker named on the "Recorder:" line of the header, so their lines become first person');
+});
+
 const FIXTURES = ['informal-call', 'work-meeting', 'five-speakers'] as const;
 
 type NotesFixture = { durationMs: number; turns: Turn[] };
@@ -98,7 +137,7 @@ it.each(FIXTURES)('sends the %s transcript whole and asks for the four headings'
 
   const { system, user } = await promptFor(name, 'sk');
 
-  expect(user.split('\n').slice(-turns.length)).toEqual(turns.map(turnLine));
+  expect(user.split('\n').slice(-turns.length)).toEqual(turns.map((turn) => turnLine(turn, {})));
   for (const heading of ['## Zhrnutie', '## Rozhodnutia', '## Otvorené otázky', '## Úlohy']) expect(system).toContain(heading);
 });
 
