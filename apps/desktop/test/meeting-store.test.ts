@@ -253,3 +253,38 @@ it('reads a meeting with the name of a rename that was requested just before', a
 
   await expect(read).resolves.toMatchObject({ speakerNames: { 'Hovoriaci 1': 'Peter' } });
 });
+
+async function recorded(): Promise<{ store: MeetingStore; id: string; mic: Buffer }> {
+  const store = await loaded();
+  const { id } = await store.create({ startedAt: Date.now(), systemAudio: 'recording', systemAudioNote: null });
+  const mic = Buffer.from(Array.from({ length: 5 * 32_000 }, (_, index) => index % 251));
+  await writeFile(store.trackPath(id, 'mic'), mic);
+  await writeFile(store.trackPath(id, 'system'), Buffer.alloc(2 * 32_000, 7));
+  await store.update(id, { tracks: { mic: { startOffsetMs: 1000 }, system: { startOffsetMs: 0 } } });
+  await store.finishTranscript(id, [
+    { speaker: 'Ja', t0Ms: 2000, t1Ms: 3000, text: 'Ahoj' },
+    { speaker: 'Hovoriaci 1', t0Ms: 100, t1Ms: 60_000, text: 'Dobrý deň' },
+  ]);
+  return { store, id, mic };
+}
+
+it('returns the recorded audio of one turn from its own track, with a little room around it', async () => {
+  const { store, id, mic } = await recorded();
+
+  const own = await store.turnAudio(id, 2000, 'Ja');
+  const other = await store.turnAudio(id, 100, 'Hovoriaci 1');
+
+  expect(Buffer.from(own).equals(mic.subarray(700 * 32, 2300 * 32))).toBe(true);
+  expect(other.byteLength).toBe(2 * 32_000);
+  expect(other.every((byte) => byte === 7)).toBe(true);
+});
+
+it('refuses the audio of a turn the transcript does not have or whose recording is gone', async () => {
+  const { store, id } = await recorded();
+  await rm(store.trackPath(id, 'system'));
+
+  await expect(store.turnAudio('20261107-090503-abcdef', 2000, 'Ja')).rejects.toThrow('Unknown meeting');
+  await expect(store.turnAudio(id, 2001, 'Ja')).rejects.toThrow();
+  await expect(store.turnAudio(id, 2000, 'Hovoriaci 1')).rejects.toThrow();
+  await expect(store.turnAudio(id, 100, 'Hovoriaci 1')).rejects.toThrow();
+});

@@ -112,6 +112,7 @@ const PATHS: Readonly<Record<GlyphName, () => JSX.Element>> = {
       <path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5" />
     </>
   ),
+  play: () => <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" />,
   record: () => <circle cx="12" cy="12" r="6" fill="currentColor" stroke="none" />,
   stop: () => <rect x="7" y="7" width="10" height="10" rx="1.8" fill="currentColor" stroke="none" />,
   export: () => <path d="M12 14.5V3.5M7.5 8 12 3.5 16.5 8M5 13.5v6.5h14v-6.5" />,

@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
-import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, open, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDictationLanguage, type DictationLanguage } from '../../shared/dictation-languages';
-import { isMeetingId, MEETING_DATE, MEETING_LANGUAGE_NOTES, type Meeting, type MeetingPhase, type MeetingSummary, type MeetingTrack, type MeetingTranscription, type NotesFailure, type SpeakerNames, type SystemAudio, type Turn } from '../../shared/meetings';
-import { PCM_BYTES_PER_SECOND } from '../../shared/pcm';
+import { isMeetingId, MEETING_DATE, OWN_SPEAKER, MEETING_LANGUAGE_NOTES, type Meeting, type MeetingPhase, type MeetingSummary, type MeetingTrack, type MeetingTranscription, type NotesFailure, type SpeakerNames, type SystemAudio, type Turn } from '../../shared/meetings';
+import { PCM_BYTES_PER_SAMPLE, PCM_BYTES_PER_SECOND } from '../../shared/pcm';
 import { writeFileAtomic } from '../fs/atomic-write';
 import { readOptionalFile } from '../fs/read-optional-file';
 import { Listeners } from '../helper/listeners';
@@ -23,6 +23,7 @@ const RECORD_FILE = 'meeting.json';
 const TURNS_FILE = 'transcript.json';
 const NOTES_FILE = 'notes.md';
 const TRACKS: readonly MeetingTrack[] = ['mic', 'system'];
+const TURN_AUDIO_PADDING_MS = 300;
 const SYSTEM_AUDIO: readonly SystemAudio[] = ['recording', 'unsupported', 'failed'];
 const NOTES_FAILURES: Readonly<Record<NotesFailure, true>> = {
   timeout: true,
@@ -40,6 +41,10 @@ const NOTES_FAILURES: Readonly<Record<NotesFailure, true>> = {
   empty: true,
   unexpected: true,
 };
+
+function pcmOffset(ms: number): number {
+  return Math.max(0, Math.round((ms * PCM_BYTES_PER_SECOND) / 1000 / PCM_BYTES_PER_SAMPLE)) * PCM_BYTES_PER_SAMPLE;
+}
 
 function twoDigits(value: number): string {
   return String(value).padStart(2, '0');
@@ -189,6 +194,27 @@ export class MeetingStore {
       if (!(await this.turns(id)).some((turn) => turn.speaker === label)) throw new Error(`Meeting ${id} has no such speaker`);
       const others = Object.fromEntries(Object.entries(current.speakerNames).filter(([known]) => known !== label));
       await this.commit({ ...current, speakerNames: name === '' || name === label ? others : { ...others, [label]: name } });
+    });
+  }
+
+  turnAudio(id: string, t0Ms: number, speaker: string): Promise<Uint8Array> {
+    return this.queue.run(async () => {
+      const record = this.records.get(id);
+      if (record === undefined) throw new Error(`Unknown meeting ${id}`);
+      const turn = (await this.turns(id)).find((known) => known.t0Ms === t0Ms && known.speaker === speaker);
+      if (turn === undefined) throw new Error(`Meeting ${id} has no such turn`);
+      const track: MeetingTrack = speaker === OWN_SPEAKER ? 'mic' : 'system';
+      const info = record.tracks[track];
+      if (info === null) throw new Error(`Meeting ${id} has no ${track} recording`);
+      const start = pcmOffset(turn.t0Ms - info.startOffsetMs - TURN_AUDIO_PADDING_MS);
+      const end = pcmOffset(turn.t1Ms - info.startOffsetMs + TURN_AUDIO_PADDING_MS);
+      const file = await open(this.trackPath(id, track), 'r');
+      try {
+        const { bytesRead, buffer } = await file.read(Buffer.alloc(Math.max(0, end - start)), 0, Math.max(0, end - start), start);
+        return buffer.subarray(0, bytesRead - (bytesRead % PCM_BYTES_PER_SAMPLE));
+      } finally {
+        await file.close();
+      }
     });
   }
 

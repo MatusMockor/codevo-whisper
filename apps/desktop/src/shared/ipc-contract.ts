@@ -80,6 +80,7 @@ export type IpcInvokeApi = {
   retranscribeMeeting(id: string): Promise<void>;
   setMeetingLanguage(id: string, language: DictationLanguage | null): Promise<void>;
   renameMeetingSpeaker(id: string, label: string, name: string): Promise<void>;
+  getMeetingTurnAudio(id: string, t0Ms: number, speaker: string): Promise<Uint8Array>;
   deleteMeeting(id: string): Promise<void>;
   generateMeetingNotes(id: string): Promise<void>;
   exportMeeting(id: string): Promise<boolean>;
@@ -177,6 +178,7 @@ export const INVOKE_CHANNELS: { readonly [K in keyof IpcInvokeApi]: string } = O
   retranscribeMeeting: 'meetings:retranscribe',
   setMeetingLanguage: 'meetings:set-language',
   renameMeetingSpeaker: 'meetings:rename-speaker',
+  getMeetingTurnAudio: 'meetings:turn-audio',
   deleteMeeting: 'meetings:delete',
   generateMeetingNotes: 'meetings:generate-notes',
   exportMeeting: 'meetings:export',

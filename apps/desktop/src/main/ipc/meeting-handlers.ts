@@ -11,7 +11,7 @@ import { withoutArguments } from './without-arguments';
 
 export type MeetingHandlerDeps = {
   meetings: {
-    store: Pick<MeetingStore, 'list' | 'get' | 'meeting' | 'delete' | 'update' | 'renameSpeaker'>;
+    store: Pick<MeetingStore, 'list' | 'get' | 'meeting' | 'delete' | 'update' | 'renameSpeaker' | 'turnAudio'>;
     recorder: Pick<MeetingRecorder, 'start' | 'stop'>;
     transcriber: Pick<MeetingTranscriber, 'transcribe' | 'isTranscribing'>;
     diarizer: Pick<Diarizer, 'view' | 'download' | 'pause' | 'delete'>;
@@ -43,6 +43,7 @@ export function meetingHandlers({ meetings }: MeetingHandlerDeps): HandlerGroup<
   | 'retranscribeMeeting'
   | 'setMeetingLanguage'
   | 'renameMeetingSpeaker'
+  | 'getMeetingTurnAudio'
   | 'deleteMeeting'
   | 'generateMeetingNotes'
   | 'exportMeeting'
@@ -84,6 +85,11 @@ export function meetingHandlers({ meetings }: MeetingHandlerDeps): HandlerGroup<
       const given = typeof name === 'string' ? speakerNameInput(name) : null;
       if (typeof label !== 'string' || given === null) throw new IpcValidationError('Invalid speaker name');
       await store.renameSpeaker(valid, label, given);
+    },
+    getMeetingTurnAudio: async (id, t0Ms, speaker, ...extra) => {
+      const valid = meetingId(id, extra);
+      if (typeof t0Ms !== 'number' || !Number.isFinite(t0Ms) || typeof speaker !== 'string') throw new IpcValidationError('Invalid meeting turn');
+      return store.turnAudio(valid, t0Ms, speaker);
     },
     deleteMeeting: async (id, ...extra) => {
       const valid = meetingId(id, extra);
