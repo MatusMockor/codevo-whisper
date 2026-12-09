@@ -81,7 +81,10 @@ async function userMessage(renames: ReadonlyArray<readonly [label: string, name:
 }
 
 it('sends a meeting without renamed speakers exactly as before speakers had names', async () => {
-  const { user, title } = await userMessage([]);
+  const { user, system, title } = await userMessage([]);
+
+  expect(system).toContain('- Write from the recorder\'s side. The speaker "Ja" is the recorder, so their lines become first person, and what the group agreed becomes "we".');
+  expect(system).not.toContain('Recorder:');
 
   expect(user).toBe(
     [`Title: ${title}`, `Date: ${MEETING_DATE.format(new Date(2026, 10, 7, 9, 5))}`, 'Duration: 12:34', 'Speakers: Ja, Hovoriaci 1', '', 'Transcript:', '[00:00] Ja: Dobrý deň, poďme na termín.', '[01:05] Hovoriaci 1: Piatok nám vyhovuje.'].join('\n'),

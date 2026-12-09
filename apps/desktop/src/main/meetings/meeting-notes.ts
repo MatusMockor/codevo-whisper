@@ -73,7 +73,7 @@ export class MeetingNotes {
     if (complete === null) return 'not-configured';
     const text = transcript(meeting);
     if (text.length > MAX_TRANSCRIPT_CHARS) return 'too-long';
-    const notes = await complete(notesMessages(text, meeting.language), { timeoutMs: this.deps.timeoutMs ?? NOTES_TIMEOUT_MS, signal: this.controller.signal });
+    const notes = await complete(notesMessages(text, meeting.language, Object.hasOwn(meeting.speakerNames, OWN_SPEAKER)), { timeoutMs: this.deps.timeoutMs ?? NOTES_TIMEOUT_MS, signal: this.controller.signal });
     if (notes === '') return 'bad-response';
     await this.deps.store.writeNotes(id, notes);
     return null;
