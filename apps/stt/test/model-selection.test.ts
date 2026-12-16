@@ -171,13 +171,29 @@ describe('selectable transcription models', () => {
     expect(await transcribe(stt, 'language=auto&languages=sk&model=parakeet-ultra')).toEqual({ status: 409, body: { error: 'languages unavailable' } });
   });
 
-  it('lets Whisper detect the language when several languages are selected', async () => {
+  it('uses the first selection when language identification is unavailable', async () => {
     const stt = await serveWithWhisper();
 
-    expect(await transcribe(stt, 'language=auto&languages=sk,cs,en&model=whisper-large-v3')).toEqual({
+    expect(await transcribe(stt, 'language=auto&languages=sk,en&model=whisper-large-v3')).toEqual({
       status: 200,
-      body: { text: expect.stringMatching(/^\d+:auto:32000$/) as unknown, language: null, route: 'direct' },
+      body: { text: expect.stringMatching(/^\d+:sk:32000$/) as unknown, language: 'sk', route: 'direct' },
     });
+  });
+
+  it.each([
+    ['en', '0.995', TWO_SECONDS, 'en'],
+    ['en', '0.995', 4_000, 'sk'],
+    ['en', '0.55', TWO_SECONDS, 'sk'],
+    ['es', '0.999', TWO_SECONDS, 'sk'],
+  ] as const)('constrains Whisper to sk,en for %s at %s with %i samples', async (top, probability, samples, expected) => {
+    vi.stubEnv('FAKE_WORKER_LID_TOP', top);
+    vi.stubEnv('FAKE_WORKER_LID_P', probability);
+    const stt = await serve({ routing: true, installed: ['whisper-large-v3'] });
+    await engine?.warmUpLanguageModels();
+    await prepare(stt, 'whisper-large-v3');
+
+    const reply = await transcribe(stt, 'language=auto&languages=sk,en&model=whisper-large-v3', samples);
+    expect(reply.body).toEqual({ text: expect.stringMatching(new RegExp(`^\\d+:${expected}:${samples}$`)) as unknown, language: expected, route: 'direct' });
   });
 
   it('passes the vocabulary to Whisper as it does to the default model', async () => {
@@ -186,7 +202,7 @@ describe('selectable transcription models', () => {
 
     expect(await transcribe(stt, 'language=auto&languages=sk,cs&vocabulary=Kumiba&vocabulary=%C5%BDilina&model=whisper-large-v3')).toEqual({
       status: 200,
-      body: { text: '["Kumiba","Žilina"]', language: null, route: 'direct' },
+      body: { text: '["Kumiba","Žilina"]', language: 'sk', route: 'direct' },
     });
     expect((await transcribe(stt, 'language=sk&vocabulary=Kumiba&model=whisper-large-v3')).body).toEqual({ text: '["Kumiba"]' });
   });

@@ -71,11 +71,11 @@ describe('server card transcription model picker', () => {
     ]);
   });
 
-  it('shows the chosen Whisper and that it needs no language models', () => {
+  it('explains how Whisper handles multiple selected languages', () => {
     expect(serverLanguageFacts(online(ROUTING, [PARAKEET_OPTION, WHISPER_OPTION], 'whisper-large-v3'))).toEqual([
       { term: 'Výber jazykov', value: 'Podporovaný' },
       { term: 'Model prepisu', picker: { options: BOTH_MODELS, selected: 'whisper-large-v3', description: WHISPER_COPY, missingNote: null, routesLanguages: false } },
-      { term: 'Modely pre jazyky', value: 'Nepoužívajú sa, model rozpozná jazyk sám' },
+      { term: 'Modely pre jazyky', value: 'Výber z viacerých jazykov vyžaduje server 0.6.1 alebo novší a rozpoznávanie jazyka. Inak sa použije prvý zvolený jazyk.' },
     ]);
   });
 

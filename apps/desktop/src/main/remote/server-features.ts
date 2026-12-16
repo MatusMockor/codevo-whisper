@@ -18,6 +18,7 @@ export class ServerFeatures {
     readonly vocabulary: boolean,
     readonly transcriptionModels: boolean,
     readonly modelCatalog: boolean,
+    readonly whisperLanguageSelection: boolean,
   ) {}
 
   static of(serverVersion: string): ServerFeatures {
@@ -26,6 +27,7 @@ export class ServerFeatures {
       atLeast(serverVersion, VOCABULARY_MIN_VERSION),
       atLeast(serverVersion, TRANSCRIPTION_MODELS_MIN_VERSION),
       atLeast(serverVersion, MODEL_CATALOG_MIN_VERSION),
+      atLeast(serverVersion, '0.6.1'),
     );
   }
 }

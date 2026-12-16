@@ -135,6 +135,15 @@ describe('server transcription model selection', () => {
     expect(gateway.stt.requests).toHaveLength(1);
   });
 
+  it('pins the primary language for Whisper on a server that would use unrestricted detection', async () => {
+    await pair();
+    await choose('whisper-large-v3');
+    await gateway.restart({ serverVersion: '0.6.0' });
+    await harness.service.check();
+    await dictate(SLOVAK_AND_ENGLISH);
+    expect(gateway.stt.requests).toMatchObject([{ languages: ['sk'], model: 'whisper-large-v3' }]);
+  });
+
   it('keeps the last of two quickly repeated choices', async () => {
     await pair();
     await choose('parakeet-ultra');

@@ -1,6 +1,7 @@
 import { pinnedCatalog, type CatalogModel, type ModelFamily, type PinnedCatalog } from './catalog-models';
 import type { SttConfig } from './config';
 import { StatfsDiskSpace, type DiskSpace } from './disk-space';
+import type { LanguageIdRunner } from './language-id-runner';
 import type { EngineComponent } from './engine-component';
 import { Engine } from './engine';
 import { ModelLanguageRouter, UnavailableLanguageRouter, type LanguageRouter } from './language-router';
@@ -32,22 +33,23 @@ export type EngineOptions = {
 
 type RouterSource = (verbatim: Transcriber) => LanguageRouter;
 
-type LanguageModels = { routerFor: RouterSource; models: ServerModels; components: readonly EngineComponent[] };
+type LanguageModels = { identifier: LanguageIdRunner | null; routerFor: RouterSource; models: ServerModels; components: readonly EngineComponent[] };
 
-type JobsSource = (transcriber: Transcriber, routerFor: RouterSource) => ModelJobs;
+type JobsSource = (transcriber: Transcriber, language: LanguageModels) => ModelJobs;
 
 const JOBS_BY_FAMILY: Readonly<Record<ModelFamily, JobsSource>> = {
-  parakeet: (transcriber, routerFor) => new RoutedJobs(transcriber, routerFor(transcriber)),
-  whisper: (transcriber) => new DirectJobs(transcriber),
+  parakeet: (transcriber, { routerFor }) => new RoutedJobs(transcriber, routerFor(transcriber)),
+  whisper: (transcriber, { identifier }) => new DirectJobs(transcriber, identifier),
 };
 
 function languageModels(config: SttConfig, factory: RunnerFactory, transcription: string, routing: boolean): LanguageModels {
   if (!routing) {
-    return { routerFor: () => new UnavailableLanguageRouter(), models: { transcription, conditioned: null, languageId: null }, components: [] };
+    return { identifier: null, routerFor: () => new UnavailableLanguageRouter(), models: { transcription, conditioned: null, languageId: null }, components: [] };
   }
   const conditioned = factory.transcriber({ model: config.conditionedModel, backend: config.backend });
   const identifier = factory.identifier({ model: config.lidModel, backend: config.lidBackend });
   return {
+    identifier,
     routerFor: (verbatim) => new ModelLanguageRouter({ identifier, conditioned, verbatim }),
     models: { transcription, conditioned: modelName(config.conditionedModel), languageId: modelName(config.lidModel) },
     components: [conditioned, identifier],
@@ -74,7 +76,7 @@ export function createEngine(config: SttConfig, options: EngineOptions): Engine 
   const alternative = (model: CatalogModel): OnDemandTranscriptionModel => {
     const transcriber = new LoadableTranscriber(() => factory.transcriber({ model: model.target, backend: config.backend }));
     loadables.push(transcriber);
-    return new OnDemandTranscriptionModel(model.id, model.name, { transcriber, jobs: JOBS_BY_FAMILY[model.family](transcriber, language.routerFor), inventory, residency });
+    return new OnDemandTranscriptionModel(model.id, model.name, { transcriber, jobs: JOBS_BY_FAMILY[model.family](transcriber, language), inventory, residency });
   };
   const router = language.routerFor(verbatim);
   const models = new TranscriptionModelCatalog(new ResidentTranscriptionModel(catalog.primary.id, catalog.primary.name, new RoutedJobs(verbatim, router)), catalog.alternatives.map(alternative));

@@ -10,7 +10,7 @@ const TRANSCRIPTION_MODEL = 'Model prepisu';
 
 const LANGUAGE_MODELS = 'Modely pre jazyky';
 
-const DETECTS_LANGUAGE = 'Nepoužívajú sa, model rozpozná jazyk sám';
+const WHISPER_LANGUAGES = 'Výber z viacerých jazykov vyžaduje server 0.6.1 alebo novší a rozpoznávanie jazyka. Inak sa použije prvý zvolený jazyk.';
 
 const UNKNOWN = '-';
 
@@ -30,7 +30,7 @@ function modelFacts(models: ServerModels, picker: ModelPicker | null): readonly 
   }
   return [
     { term: TRANSCRIPTION_MODEL, picker },
-    { term: LANGUAGE_MODELS, value: picker.routesLanguages ? languageModels(models) : DETECTS_LANGUAGE },
+    { term: LANGUAGE_MODELS, value: picker.routesLanguages ? languageModels(models) : WHISPER_LANGUAGES },
   ];
 }
 

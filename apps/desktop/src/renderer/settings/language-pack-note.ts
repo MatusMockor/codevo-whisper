@@ -34,5 +34,6 @@ export function languagePackNote(pack: LanguagePackView | null, engineOrder: rea
     const progress = packProgress(pack);
     return { text: `Sťahujú sa modely pre výber jazykov, ${Math.floor(progress * 100)} %.`, warn: false, download: 'busy', progress };
   }
-  return { text: offerText(pack), warn: false, download: 'offer', progress: null };
+  const text = activeModel?.languageHint === 'optional' ? 'Bez jazykového balíka používa Whisper prvý zvolený jazyk. Na rozpoznávanie viacerých jazykov si stiahnite balík.' : offerText(pack);
+  return { text, warn: false, download: 'offer', progress: null };
 }

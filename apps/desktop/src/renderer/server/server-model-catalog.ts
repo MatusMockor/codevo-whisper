@@ -64,9 +64,9 @@ function familyHint(entry: Pick<CatalogEntry, 'id' | 'family'>): string {
     return 'Rýchly, 25 európskych jazykov';
   }
   if (TURBO.test(entry.id)) {
-    return 'Rýchlejší Whisper, rozpozná jazyk sám';
+    return 'Rýchlejší Whisper';
   }
-  return 'Rozpozná jazyk sám';
+  return 'Whisper s vyššou presnosťou';
 }
 
 export function catalogHint(entry: Pick<CatalogEntry, 'id' | 'family'>): string {

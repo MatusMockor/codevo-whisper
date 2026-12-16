@@ -1,3 +1,4 @@
+import type { LanguageIdentifier } from '@codevo-whisper/language-routing';
 import type { LanguageRouter } from './language-router';
 import { DirectJob, PlainJob, RoutedJob, type TranscriptionJob } from './transcription-job';
 import type { ValidQuery } from './transcribe-query';
@@ -8,13 +9,16 @@ export interface ModelJobs {
 }
 
 export class DirectJobs implements ModelJobs {
-  constructor(private readonly transcriber: Transcriber) {}
+  constructor(
+    private readonly transcriber: Transcriber,
+    private readonly identifier: LanguageIdentifier | null,
+  ) {}
 
   jobFor(query: ValidQuery): TranscriptionJob {
     if (query.kind === 'plain') {
       return new PlainJob(this.transcriber, query);
     }
-    return new DirectJob(this.transcriber, query);
+    return new DirectJob(this.transcriber, query, this.identifier);
   }
 }
 
