@@ -141,14 +141,18 @@ export class RemoteDictation implements EngineDictation {
 
   private startMessage(sessionId: string, ready: ReadyConnection): ClientMessage {
     const { partials, languages, vocabulary = [] } = this.deps.options;
+    const features = ServerFeatures.of(ready.serverVersion);
+    const requested = modelField(ready);
+    // Older Whisper servers interpret a list of two or more languages as unrestricted auto.
+    const selected = requested.model?.startsWith('whisper-') && !features.whisperLanguageSelection ? languages.selected.slice(0, 1) : languages.selected;
     return {
       type: 'start',
       sessionId,
       language: 'auto',
       ...(partials === true ? { partials: true } : {}),
-      ...(languages.mode === 'selected' ? { languages: languages.selected } : {}),
-      ...(vocabulary.length > 0 && ServerFeatures.of(ready.serverVersion).vocabulary ? { vocabulary } : {}),
-      ...modelField(ready),
+      ...(languages.mode === 'selected' ? { languages: selected } : {}),
+      ...(vocabulary.length > 0 && features.vocabulary ? { vocabulary } : {}),
+      ...requested,
     };
   }
 

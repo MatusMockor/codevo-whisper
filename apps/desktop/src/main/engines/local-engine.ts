@@ -8,7 +8,7 @@ import type { ActiveModel } from './active-model';
 import { DirectGeneration } from './direct-generation';
 import { localBackend, type LocalEngineArch } from './local-backend';
 import { sameSpec, type GenerationSpec, type LocalGeneration } from './local-generation';
-import { localLanguagePlan, needsLanguagePack, sameSelection, type LocalLanguagePlan } from './local-language';
+import { dictationLanguagePlan, needsLanguagePack, sameSelection, type LocalLanguagePlan } from './local-language';
 import { LocalResidents } from './local-residents';
 import { RoutedGeneration } from './routed-generation';
 import { EngineUnavailableError, notReady, type EngineReadiness, type EngineUnavailableReason, type Preparation, type TranscriptionEngine } from './transcription-engine';
@@ -45,6 +45,7 @@ function generationSpec(model: string, { plan, pack }: LanguageTarget): Generati
   if (plan.kind === 'routed' && pack !== null) {
     return { kind: 'routed', model, pack };
   }
+  if (plan.kind === 'direct' && pack !== null) return { kind: 'direct', model, languageId: pack.languageId };
   return { kind: 'direct', model };
 }
 
@@ -105,7 +106,7 @@ export class LocalEngine implements TranscriptionEngine {
     if (spec.kind === 'routed') {
       return new RoutedGeneration(spec.model, spec.pack, residents, this.clock);
     }
-    return new DirectGeneration(spec.model, residents, this.clock);
+    return new DirectGeneration(spec, residents, this.clock);
   }
 
   private isLive(lease: Lease): boolean {
@@ -208,7 +209,7 @@ export class LocalEngine implements TranscriptionEngine {
   private async languageTarget(selection: LanguageSelection): Promise<LanguageTarget> {
     const hint = this.deps.models.activeLanguageHint();
     const pack = needsLanguagePack(selection, hint) ? await (this.deps.languagePack ?? NO_LANGUAGE_PACK).paths() : null;
-    return { plan: localLanguagePlan(selection, hint, pack !== null), pack };
+    return { plan: dictationLanguagePlan(selection, hint, pack !== null), pack };
   }
 
   async prepare(selection?: LanguageSelection): Promise<Preparation> {
@@ -232,7 +233,7 @@ export class LocalEngine implements TranscriptionEngine {
               }
               throw new Error('Local preparation is no longer available');
             }
-            const plan = localLanguagePlan(options.languages, this.deps.models.activeLanguageHint(), generation.spec.kind === 'routed');
+            const plan = dictationLanguagePlan(options.languages, this.deps.models.activeLanguageHint(), generation.spec.kind === 'routed');
             if (plan.kind === 'unavailable') {
               state = 'released';
               this.release(lease);

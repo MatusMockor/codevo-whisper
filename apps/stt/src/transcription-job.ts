@@ -1,11 +1,11 @@
-import type { RoutedTranscript, SupportedLanguage } from '@codevo-whisper/language-routing';
+import { selectedLanguage, type LanguageIdentifier, type RoutedTranscript, type SupportedLanguage } from '@codevo-whisper/language-routing';
 import type { LanguageRouter } from './language-router';
 import type { PlainQuery, RoutedQuery } from './transcribe-query';
 import type { Transcriber } from './transcriber';
 
 export type PlainReply = { text: string };
 
-export type DirectReply = { text: string; language: SupportedLanguage | null; route: 'direct' };
+export type DirectReply = { text: string; language: SupportedLanguage; route: 'direct' };
 
 export type TranscriptionReply = PlainReply | RoutedTranscript | DirectReply;
 
@@ -43,12 +43,13 @@ export class DirectJob implements TranscriptionJob {
   constructor(
     private readonly transcriber: Transcriber,
     private readonly query: RoutedQuery,
+    private readonly identifier: LanguageIdentifier | null,
   ) {}
 
   async run(pcm: Uint8Array, signal: AbortSignal): Promise<DirectReply> {
     const { selection, vocabulary } = this.query;
-    const language = selection.size === 1 ? selection.primary() : null;
-    const text = await this.transcriber.transcribe({ pcm, language: language ?? 'auto', vocabulary, signal });
+    const language = await selectedLanguage(selection, this.identifier, pcm, signal);
+    const text = await this.transcriber.transcribe({ pcm, language, vocabulary, signal });
     return { text, language, route: 'direct' };
   }
 }

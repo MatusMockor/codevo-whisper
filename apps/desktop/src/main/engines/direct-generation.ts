@@ -1,5 +1,5 @@
 import { TranscriptionDispatcher, type Clock } from '@codevo-whisper/audio';
-import type { ResidentTranscriber, TranscribeBackend } from '@codevo-whisper/stt-runner';
+import type { ResidentLanguageIdentifier, ResidentTranscriber, TranscribeBackend } from '@codevo-whisper/stt-runner';
 import { LocalDictation } from './local-dictation';
 import { vocabularyOf, warmUpSilence, type GenerationSession, type GenerationSpec, type LocalGeneration } from './local-generation';
 import type { LocalResidents } from './local-residents';
@@ -14,14 +14,16 @@ export class DirectGeneration implements LocalGeneration {
   readonly startup: Promise<void>;
   warmed = false;
   private readonly resident: ResidentTranscriber;
+  private readonly identifier: ResidentLanguageIdentifier | null;
   private readonly dispatcher: TranscriptionDispatcher<LocalContext>;
 
-  constructor(model: string, residents: LocalResidents, clock: Clock) {
-    this.spec = { kind: 'direct', model };
+  constructor(spec: Extract<GenerationSpec, { kind: 'direct' }>, residents: LocalResidents, clock: Clock) {
+    this.spec = spec;
     this.backend = residents.backend;
-    this.resident = residents.transcriber(model);
+    this.resident = residents.transcriber(spec.model);
+    this.identifier = spec.languageId === undefined ? null : residents.identifier(spec.languageId);
     this.startup = this.resident.warmUp();
-    this.dispatcher = new TranscriptionDispatcher<LocalContext>({ transcriber: new ResidentSegmentTranscriber(this.resident, this.startup), clock });
+    this.dispatcher = new TranscriptionDispatcher<LocalContext>({ transcriber: new ResidentSegmentTranscriber(this.resident, this.startup, this.identifier), clock });
   }
 
   dictation(plan: ReadyLanguagePlan, session: GenerationSession): EngineDictation | null {
@@ -36,7 +38,7 @@ export class DirectGeneration implements LocalGeneration {
     await this.resident.transcribe({ pcm: warmUpSilence(), language: 'en', signal: this.retired.signal });
   }
 
-  close(): Promise<void> {
-    return this.resident.close();
+  async close(): Promise<void> {
+    await Promise.all([this.resident.close(), this.identifier?.close()]);
   }
 }

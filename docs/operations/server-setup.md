@@ -131,7 +131,7 @@ Gateway 0.6.0 and newer offer a pinned catalog of transcription models, all from
 | `whisper-large-v3-turbo` | Whisper Large v3 Turbo (F16) | `whisper-large-v3-turbo-gguf` @ `18ada752005f5fddef499256f9a458d0b37a203a` | `whisper-large-v3-turbo-F16.gguf` | 1,625,935,488 B | `c8506ddfa3d4eb9279170d722a75422db00dbdbd7618531bbb81926e0598eb8f` |
 | `whisper-large-v3-turbo-q8` | Whisper Large v3 Turbo (Q8) | `whisper-large-v3-turbo-gguf` @ `18ada752005f5fddef499256f9a458d0b37a203a` | `whisper-large-v3-turbo-Q8_0.gguf` | 886,381,728 B | `257aa7ec9121c22c167d5e2c49e3e76b4ba0e6e27ebc13074eba0a80f8190220` |
 
-Parakeet models dictate through Canary and the language ID like the default; Whisper models transcribe directly. Every paired device may choose a model; only devices you authorize may download or remove one:
+Parakeet models dictate through Canary and the language ID like the default; Whisper models transcribe directly. From server 0.6.1, a single selected language is passed straight to Whisper. For multiple languages the server uses VoxLingua107 to pick a confident match within the selection. It uses the first language for audio shorter than 500 ms, uncertain or foreign results, or an unavailable language pack. Only automatic mode leaves the language unspecified. Every paired device may choose a model; only devices you authorize may download or remove one:
 
 ```bash
 $COMPOSE exec gateway codevo-whisper grant-models <id>    # on Linux native: codevo-whisper-server grant-models <id>

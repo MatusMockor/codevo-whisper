@@ -498,6 +498,6 @@ describe('model families', () => {
 
     expect(routed).toEqual({ status: 200, body: { text: `${q8}:auto:32000`, language: null, route: 'verbatim-foreign' } });
     expect(q8).not.toBe(parakeet);
-    expect(direct.body).toMatchObject({ language: null, route: 'direct' });
+    expect(direct.body).toMatchObject({ language: 'sk', route: 'direct' });
   });
 });

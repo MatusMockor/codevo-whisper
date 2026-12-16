@@ -48,9 +48,9 @@ describe('server model catalog view', () => {
     expect([1_256_724_448, 3_107_236_640, 886_381_728, 0].map(formatGigabytes)).toEqual(['1,3 GB', '3,1 GB', '0,9 GB', '0,0 GB']);
     expect(catalogHint(PARAKEET)).toBe('Rýchly, 25 európskych jazykov.');
     expect(catalogHint({ id: 'parakeet-ultra-q8', family: 'parakeet' })).toBe('Rýchly, 25 európskych jazykov. Menší, takmer rovnaká presnosť.');
-    expect(catalogHint({ id: 'whisper-large-v3', family: 'whisper' })).toBe('Rozpozná jazyk sám.');
-    expect(catalogHint(TURBO)).toBe('Rýchlejší Whisper, rozpozná jazyk sám.');
-    expect(catalogHint({ id: 'whisper-large-v3-turbo-q8', family: 'whisper' })).toBe('Rýchlejší Whisper, rozpozná jazyk sám. Menší, takmer rovnaká presnosť.');
+    expect(catalogHint({ id: 'whisper-large-v3', family: 'whisper' })).toBe('Whisper s vyššou presnosťou.');
+    expect(catalogHint(TURBO)).toBe('Rýchlejší Whisper.');
+    expect(catalogHint({ id: 'whisper-large-v3-turbo-q8', family: 'whisper' })).toBe('Rýchlejší Whisper. Menší, takmer rovnaká presnosť.');
   });
 
   it('shows the progress of a download in whole percent within bounds', () => {
@@ -82,7 +82,7 @@ describe('server model catalog view', () => {
     const catalog: ModelCatalog = { canManage: true, downloadsEnabled: true, models: [PARAKEET, { ...TURBO, state: 'installed' }] };
     const installed = { ...online(catalog, 'whisper-large-v3-turbo'), status: { ...online(catalog).status, transcriptionModels: OPTIONS.map((option) => ({ ...option, available: true })) } as ServerStatus };
 
-    expect(transcriptionModelPicker(installed)).toMatchObject({ selected: 'whisper-large-v3-turbo', description: 'Rýchlejší Whisper, rozpozná jazyk sám.', routesLanguages: false, missingNote: null });
+    expect(transcriptionModelPicker(installed)).toMatchObject({ selected: 'whisper-large-v3-turbo', description: 'Rýchlejší Whisper.', routesLanguages: false, missingNote: null });
     expect(transcriptionModelPicker(online({ ...catalog, models: [PARAKEET, TURBO] }))).toMatchObject({ selected: 'parakeet-ultra', missingNote: 'Ďalšie modely stiahnete cez Spravovať modely.' });
   });
 });

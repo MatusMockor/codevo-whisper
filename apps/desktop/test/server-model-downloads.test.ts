@@ -200,7 +200,7 @@ describe('server model downloads', () => {
     expect(await view()).toMatchObject({ downloading: null, busyHint: null });
     expect((await picker())?.options.find((option) => option.id === TURBO)).toEqual({ id: TURBO, label: 'Whisper Large v3 Turbo (F16)', disabled: false });
     await choose(TURBO);
-    expect(await picker()).toMatchObject({ selected: TURBO, description: 'Rýchlejší Whisper, rozpozná jazyk sám.', routesLanguages: false });
+    expect(await picker()).toMatchObject({ selected: TURBO, description: 'Rýchlejší Whisper.', routesLanguages: false });
     expect(await dictate()).toBe('ahoj svet');
     expect(requestedModels()).toEqual([TURBO]);
     expect(gateway.stt.modelOperations()).toEqual([`POST /download ${TURBO}`, `POST /download ${TURBO_Q8}`]);

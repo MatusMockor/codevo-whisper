@@ -5,7 +5,7 @@ import { PCM_BYTES_PER_SECOND } from '../../shared/pcm';
 import type { ReadyLanguagePlan } from './local-language';
 import type { DictationOptions, EngineDictation } from './transcription-engine';
 
-export type GenerationSpec = { kind: 'direct'; model: string } | { kind: 'routed'; model: string; pack: LanguagePackPaths };
+export type GenerationSpec = { kind: 'direct'; model: string; languageId?: string } | { kind: 'routed'; model: string; pack: LanguagePackPaths };
 
 export type GenerationSession = {
   clock: Clock;

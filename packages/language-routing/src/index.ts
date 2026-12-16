@@ -10,3 +10,4 @@ export { TranslationGuard } from './text/translation-guard';
 export type { ConditionedRequest, ConditionedTranscriber, IdentificationRequest, LanguageIdentifier, VerbatimRequest, VerbatimTranscriber } from './ports';
 export { RoutedTranscriber, type RoutedRequest, type RoutingOptions, type RoutingPorts, type SegmentKind } from './routed-transcriber';
 export { RouteCounters, type RouteCounts } from './route-counters';
+export { selectedLanguage } from './selected-language';

@@ -115,6 +115,22 @@ afterEach(async () => {
 });
 
 describe('LocalEngine readiness for selected languages', () => {
+  it('keeps Whisper on the primary language without the pack and detects only when a pack is installed', async () => {
+    stubWorkers(CONFIDENT_CS);
+    await local.dispose();
+    await writeModel('whisper', 'GGUF-whisper');
+    models = new ModelManager({ dir: join(dir, 'models'), catalog: [WHISPER, CANARY], settings, warmUp: () => Promise.resolve() });
+    await settings.update({ localModelId: 'whisper' });
+    local = engine();
+
+    await expect(dictate()).resolves.toMatch(/^\d+:sk:16000$/);
+    await installPack();
+    await expect(dictate()).resolves.toMatch(/^\d+:cs:16000$/);
+    await expect(dictate(SK_CS, 0.25)).resolves.toMatch(/^\d+:sk:4000$/);
+    await expect(dictate(AUTO)).resolves.toMatch(/^\d+:auto:16000$/);
+    expect(modelsOf(await starts())).not.toContain('canary');
+  });
+
   it('reports languages-pack-missing until both pack files are present and verified', async () => {
     await expect(local.isReady()).resolves.toEqual({ ready: false, reason: 'languages-pack-missing' });
     await expect(local.prepare()).resolves.toEqual({ ready: false, reason: 'languages-pack-missing' });
@@ -275,7 +291,7 @@ describe('LocalEngine routed generation', () => {
   });
 
   it('lets a stale preparation finish without closing the residents of the model that replaced it', async () => {
-    stubWorkers({ ...CONFIDENT_CS, CW_MODEL_REPLIES: JSON.stringify({ whisper: CYRILLIC }) });
+    stubWorkers({ ...CONFIDENT_CS, CW_MODEL_REPLIES: JSON.stringify({ canary: CYRILLIC }) });
     await writeModel('whisper', 'GGUF-whisper');
     models = new ModelManager({ dir: join(dir, 'models'), catalog: [PARAKEET, WHISPER, CANARY], settings, warmUp: () => Promise.resolve() });
     const gate = Promise.withResolvers<void>();
@@ -302,7 +318,7 @@ describe('LocalEngine routed generation', () => {
 
     await expect(stale).resolves.toEqual({ ready: false, reason: 'no-model' });
     await expect(recording.finish()).resolves.toMatch(/^\d+:cs:16000$/);
-    expect(modelsOf(await starts())).toEqual(['canary', 'langid', 'whisper']);
+    expect(modelsOf(await starts())).toEqual(['langid', 'whisper']);
   });
 
   it('settles overlapping preparations across a mode change on one generation at a time', async () => {

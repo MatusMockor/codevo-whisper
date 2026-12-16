@@ -140,9 +140,18 @@ describe('LocalEngine', () => {
     await expect(engine({ models: await activateBundled('tc-whisper-turbo-q8') }).isReady()).resolves.toEqual({ ready: true });
   });
 
-  it.each(['parakeet-ultra-q8', 'tc-whisper-turbo-q8'])('refuses selected languages with %s instead of transcribing in auto', async (id) => {
+  it('passes a single language to Whisper without the language pack', async () => {
+    const languages: LanguageSelection = { mode: 'selected', selected: ['sk'] };
+    await settings.update({ languages });
+    const whisper = engine({ models: await activateBundled('tc-whisper-turbo-q8') });
+    await dictate(whisper, secondStampedPcm(1), languages);
+    const [call] = await readRecordedCalls(argsFile);
+    expect(argValue(call, '--language')).toBe('sk');
+  });
+
+  it('refuses selected languages with Parakeet instead of transcribing in auto', async () => {
     await settings.update({ languages: { mode: 'selected', selected: ['sk'] } });
-    const local = engine({ models: await activateBundled(id) });
+    const local = engine({ models: await activateBundled('parakeet-ultra-q8') });
 
     await expect(local.isReady()).resolves.toEqual({ ready: false, reason: 'languages-pack-missing' });
     await expect(local.prepare()).resolves.toEqual({ ready: false, reason: 'languages-pack-missing' });

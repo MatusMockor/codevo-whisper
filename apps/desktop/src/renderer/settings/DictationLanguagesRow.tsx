@@ -277,7 +277,7 @@ function LanguageBoard({ selected, activeModel, engineOrder, availability, onCha
       {selected.length === 1 && <p className="field-note">{SINGLE_LANGUAGE_HINT}</p>}
       {requiredNote !== null && <p className="field-note">{requiredNote}</p>}
       {availability !== null && <p className={availability.warn ? 'field-note warn' : 'field-note'}>{availability.text}</p>}
-      <LanguagePackNote engineOrder={engineOrder} activeModel={activeModel} />
+      {(activeModel?.languageHint !== 'optional' || selected.length > 1) && <LanguagePackNote engineOrder={engineOrder} activeModel={activeModel} />}
       <p className="lang-foot" id={footId}>
         Poradie zmeníte potiahnutím alebo klávesmi <kbd>Alt</kbd> + <kbd>↑</kbd> <kbd>↓</kbd>. Jazyk odoberiete krížikom alebo potiahnutím späť dole. {MEETINGS_LANGUAGE_NOTE}
       </p>
