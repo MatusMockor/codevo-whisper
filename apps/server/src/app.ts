@@ -1,9 +1,9 @@
 import { TranscriptionDispatcher } from '@codevo-whisper/audio';
-import { setAeadProvider, type KeyPair } from '@codevo-whisper/protocol';
+import type { KeyPair } from '@codevo-whisper/protocol';
 import { AdminCommands } from './admin/admin-commands';
 import { startAdminServer } from './admin/admin-server';
 import type { ServerConfig } from './config';
-import { nodeAeadProvider } from './crypto/native-aead';
+import { enableNodeAeadIfSupported } from './crypto/native-aead';
 import type { DeviceRepository } from './devices/device-repository';
 import { FileDeviceRepository } from './devices/file-device-repository';
 import { startGateway, type Gateway } from './gateway/gateway';
@@ -40,7 +40,7 @@ export type RunningServer = {
 };
 
 export async function startServer(config: ServerConfig, options: ServerOptions = {}): Promise<RunningServer> {
-  setAeadProvider(nodeAeadProvider);
+  enableNodeAeadIfSupported();
   const clock = options.clock ?? Date.now;
   const keys = await ServerKeyHolder.load(new ServerKeyStore(config.dataDir));
   const devices = new FileDeviceRepository(config.dataDir);

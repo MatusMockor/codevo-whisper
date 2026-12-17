@@ -1,11 +1,9 @@
-import { setAeadProvider } from '@codevo-whisper/protocol';
 import { app, dialog } from 'electron';
 import { configureAppIdentity } from './app/app-identity';
 import { composeApplication } from './app/compose';
 import { createStartup } from './app/startup';
 import { isE2eMode } from './app/test-mode';
 import { consoleLogger } from './logging/logger';
-import { nodeAeadProvider } from './remote/native-aead';
 import { hardenWebContents } from './security/harden';
 import { runInBackground } from './windows/window-presentation';
 
@@ -16,7 +14,6 @@ function failStartup(error: unknown): void {
 }
 
 function main(): void {
-  setAeadProvider(nodeAeadProvider);
   configureAppIdentity();
   if (isE2eMode()) {
     runInBackground();
