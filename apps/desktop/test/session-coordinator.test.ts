@@ -47,7 +47,7 @@ const AI_SERVER: Partial<Settings> = { aiBaseUrl: 'http://127.0.0.1:11434/v1', a
 const ONE_SECOND_TEXT = (marker: number): string => `${marker}:32000`;
 const FAKE_TIMELINE_CLI = fileURLToPath(new URL('./support/resident-worker.js', import.meta.url));
 
-type Setup = { languageHint?: 'required'; appIcon?: (path: string) => Promise<string | null>; polish?: (request: PolishRequest, signal: AbortSignal) => Promise<Polished>; settings?: Partial<Settings>; helper?: Partial<FakeInputHelperState>; binary?: string; platform?: NodeJS.Platform; clock?: () => number; engineClock?: Clock; inputHelper?: FakeInputHelper; pasteDelay?: 'default' };
+type Setup = { languageHint?: 'required'; polish?: (request: PolishRequest, signal: AbortSignal) => Promise<Polished>; settings?: Partial<Settings>; helper?: Partial<FakeInputHelperState>; binary?: string; platform?: NodeJS.Platform; clock?: () => number; engineClock?: Clock; inputHelper?: FakeInputHelper; pasteDelay?: 'default' };
 
 type Harness = Awaited<ReturnType<typeof prepared>>;
 
@@ -129,7 +129,6 @@ async function prepared(setup: Setup = {}) {
     openModelSettings: () => settingsOpened.push('local-model'),
     ...(setup.polish === undefined ? {} : { polish: setup.polish }),
     failedRecording,
-    ...(setup.appIcon === undefined ? {} : { appIcon: setup.appIcon }),
     ...(setup.platform === undefined ? {} : { platform: setup.platform }),
     logger,
   });
@@ -173,31 +172,19 @@ function lockVia(harness: Harness, via: 'shortcut' | 'overlay button'): void {
 }
 
 describe('SessionCoordinator target lock', () => {
-  it('shows the target app with its icon while recording and leaves an unlocked dictation as before', async () => {
-    const icons: string[] = [];
-    const harness = await prepared({ appIcon: (path) => { icons.push(path); return Promise.resolve('data:image/png;base64,AAAA'); } });
+  it('shows the target app by name while recording and leaves an unlocked dictation as before', async () => {
+    const harness = await prepared();
     harness.helper.iconPath = '/System/Applications/TextEdit.app';
 
     await pressAndSpeak(harness, 7);
-    await expect.poll(() => shownTarget(harness.states)).toEqual({ name: 'TextEdit', icon: 'data:image/png;base64,AAAA', lock: 'unlocked' });
+    await expect.poll(() => shownTarget(harness.states)).toEqual({ name: 'TextEdit', lock: 'unlocked' });
     const shown = harness.states.at(-1);
     expect(shown && offeredActions(shown)).toEqual(['cycle-language', 'lock-target', 'cancel']);
     harness.helper.emitHotkey('up');
 
     await expect.poll(() => harness.helper.pasted).toEqual([ONE_SECOND_TEXT(7)]);
-    expect(icons).toEqual(['/System/Applications/TextEdit.app']);
     expect(harness.helper.refocused).toEqual([]);
     expect(harness.helper.returned).toEqual([]);
-  });
-
-  it.each([
-    ['rejects', () => Promise.reject(new Error('no icon'))],
-    ['finds none', () => Promise.resolve(null)],
-  ] as const)('shows the target without an icon when the icon lookup %s', async (_label, appIcon) => {
-    const harness = await prepared({ appIcon });
-    harness.helper.iconPath = '/System/Applications/TextEdit.app';
-    await pressAndSpeak(harness, 7);
-    await expect.poll(() => shownTarget(harness.states)).toEqual({ name: 'TextEdit', lock: 'unlocked' });
   });
 
   it.each(['shortcut', 'overlay button'] as const)('locks the target via the %s and inserts there after the user moved away', async (via) => {
@@ -885,7 +872,7 @@ describe('SessionCoordinator', () => {
 
     await expect.poll(() => lastVisible(harness.states)).toEqual({
       kind: 'error',
-      message: 'Chýba program na prepis. Nainštalujte Codevo Whisper znova.',
+      message: 'Chýba program na prepis. Nainštalujte Vesper znova.',
     });
     expect(harness.helper.pasted).toEqual([]);
   });

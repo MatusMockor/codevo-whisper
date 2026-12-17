@@ -2,6 +2,7 @@ import { useRef, type KeyboardEvent } from 'react';
 import type { RailBadges } from '../home/readiness';
 import { PAGES, type PageDefinition, type PageId } from '../navigation';
 import { Led } from './Led';
+import { Logo } from './Logo';
 import { UpdateIndicator } from './UpdateIndicator';
 import { PageIcon } from './PageIcon';
 
@@ -76,9 +77,7 @@ export function Rail({ selected, badges, onSelect, onUpdate }: RailProps) {
   return (
     <aside className="rail">
       <div className="rail-logo">
-        <svg width="29" height="29" viewBox="0 0 30 30" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.3" strokeLinecap="round">
-          <path d="M2 11v4m5-9v13m5-8v13m5-10v7m5-13v8m5-12v5" />
-        </svg>
+        <Logo />
         Vesper
       </div>
       <div className="nav" role="tablist" aria-orientation="vertical" aria-label="Sekcie aplikácie" onKeyDown={moveFocus}>

@@ -21,7 +21,7 @@ describe('bannerContent', () => {
     expect(bannerContent({ ...READY, modelReady: false, serverRepairNeeded: true }, null)).toEqual({
       kind: 'action',
       target: { page: 'transcription', section: 'server' },
-      message: 'Server treba znova spárovať. Kým to neurobíte, Codevo Whisper naň neposiela zvuk.',
+      message: 'Server treba znova spárovať. Kým to neurobíte, Vesper naň neposiela zvuk.',
       issue: null,
     });
     expect(bannerContent({ ...READY, permissionsOk: false }, null)).toMatchObject({ kind: 'action', target: { page: 'settings' } });

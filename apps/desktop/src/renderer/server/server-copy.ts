@@ -32,8 +32,8 @@ export function statusPill(server: Pick<PairedServerView, 'status' | 'enabled'>)
 
 export const UNAVAILABLE_MESSAGES: Readonly<Record<Extract<ServerStatus, { kind: 'unavailable' }>['reason'], { title: string; text: string }>> = Object.freeze({
   busy: { title: 'Server je zaneprázdnený', text: 'Server má otvorený najvyšší povolený počet spojení naraz. Keď sa niektoré uvoľní, spojenie sa obnoví.' },
-  failed: { title: 'Server odpovedal chybou', text: 'Server je dostupný, ale spojenie neprebehlo podľa očakávania. Skontrolujte, či na serveri beží aktuálna verzia Codevo Whisper.' },
-  storage: { title: 'Párovanie sa nedá načítať', text: 'Bezpečné úložisko kľúčov teraz nie je dostupné, preto sa Codevo Whisper k serveru nepripája. Keď bude úložisko znova dostupné, spojenie sa obnoví.' },
+  failed: { title: 'Server odpovedal chybou', text: 'Server je dostupný, ale spojenie neprebehlo podľa očakávania. Skontrolujte, či na serveri beží aktuálna verzia serverového softvéru.' },
+  storage: { title: 'Párovanie sa nedá načítať', text: 'Bezpečné úložisko kľúčov teraz nie je dostupné, preto sa Vesper k serveru nepripája. Keď bude úložisko znova dostupné, spojenie sa obnoví.' },
 });
 
 const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['127.0.0.1', 'localhost', '[::1]']);
@@ -49,7 +49,7 @@ export function unreachableHint(endpoint: string): string {
 export const REPAIR_MESSAGES: Readonly<Record<Extract<ServerStatus, { kind: 'repair-needed' }>['reason'], string>> = Object.freeze({
   'device-unknown': 'Server toto zariadenie nepozná, zrejme bolo na serveri odvolané. Spárujte ho znova.',
   'server-key-changed':
-    'Kľúč servera sa zmenil. Codevo Whisper sa k nemu z bezpečnostných dôvodov nepripojí, kým server znova nespárujete. Ak ste kľúč na serveri nemenili, niekto sa môže vydávať za váš server.',
+    'Kľúč servera sa zmenil. Vesper sa k nemu z bezpečnostných dôvodov nepripojí, kým server znova nespárujete. Ak ste kľúč na serveri nemenili, niekto sa môže vydávať za váš server.',
 });
 
 export const PAIRING_FAILURES: Readonly<Record<PairingFailure, string>> = Object.freeze({
@@ -63,7 +63,7 @@ export const PAIRING_FAILURES: Readonly<Record<PairingFailure, string>> = Object
 });
 
 export const STORAGE_WARNINGS: Readonly<Record<Exclude<VaultAvailability, 'available'>, string>> = Object.freeze({
-  insecure: 'Systém nemá bezpečné úložisko kľúčov (napríklad Kľúčenku). Bez neho Codevo Whisper server nespáruje.',
+  insecure: 'Systém nemá bezpečné úložisko kľúčov (napríklad Kľúčenku). Bez neho Vesper server nespáruje.',
   unavailable: 'Bezpečné úložisko kľúčov teraz nie je dostupné, server sa nedá spárovať ani použiť.',
 });
 

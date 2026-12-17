@@ -5,7 +5,7 @@ import { resolveUserDataDir } from '../src/main/app/user-data-dir';
 const appDataDir = join('/Users', 'owner', 'Library', 'Application Support');
 
 describe('resolveUserDataDir', () => {
-  it('uses the product name for the packaged app and ignores the override', () => {
+  it('preserves the original data directory for the packaged app and ignores the override', () => {
     expect(resolveUserDataDir({ isPackaged: true, appDataDir, override: '/tmp/elsewhere' })).toBe(join(appDataDir, 'Codevo Whisper'));
   });
 

@@ -35,7 +35,7 @@ function Introduction({ view, localReady }: { view: ServerView; localReady: bool
           </div>
         </div>
         <p>
-          Codevo Whisper vie prepisovať aj na serveri, ktorý vlastníte, napríklad na domácom počítači s grafickou kartou. Zvuk sa zašifruje už na tomto počítači, prepis sa vracia
+          Vesper vie prepisovať aj na serveri, ktorý vlastníte, napríklad na domácom počítači s grafickou kartou. Zvuk sa zašifruje už na tomto počítači, prepis sa vracia
           šifrovane a server zvuk ani text zámerne neukladá.
         </p>
         <p className="e2e-line">

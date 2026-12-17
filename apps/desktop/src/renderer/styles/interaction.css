@@ -88,24 +88,6 @@ label:has(> input:disabled) {
   background: var(--group);
 }
 
-.ov-btn:not(:disabled):hover {
-  border-color: var(--ov-ink-t);
-  background: var(--ov-raise-2);
-}
-
-.ov-btn:not(:disabled):active {
-  background: var(--ov-orb);
-}
-
-.ov-btn.primary:not(:disabled):hover {
-  border-color: transparent;
-  background: var(--ov-amber-hi);
-}
-
-.ov-btn.primary:not(:disabled):active {
-  background: var(--ov-amber-press);
-}
-
 .linkbtn:hover {
   color: var(--ink);
 }

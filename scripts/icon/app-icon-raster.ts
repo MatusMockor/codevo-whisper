@@ -1,3 +1,5 @@
+import { inWave } from '../../apps/desktop/src/shared/vesper-mark.ts';
+
 type Rgb = readonly [number, number, number];
 
 const VIEW_MIN = 12;
@@ -6,22 +8,11 @@ const TILE_SCALE = 824 / 1024;
 const TILE_OFFSET = 100 / 1024;
 const TILE_RADIUS = 15;
 const CENTER = 44;
-const INNER_RADIUS = 14;
-const OUTER_RADIUS = 26;
-const DOT_RADIUS = 3.2;
-const SECTOR_SPAN = 120;
+const WAVE_SCALE = 1.75;
 const SAMPLES = 4;
 
-const NAVY: Rgb = [0x0b, 0x11, 0x20];
-const CYAN: Rgb = [0x22, 0xd3, 0xee];
-const SLATE: Rgb = [0xe2, 0xe8, 0xf0];
-
-export type IconsetEntry = { name: string; pixels: number };
-
-export const ICONSET_ENTRIES: readonly IconsetEntry[] = [16, 32, 128, 256, 512].flatMap((points) => [
-  { name: `icon_${points}x${points}.png`, pixels: points },
-  { name: `icon_${points}x${points}@2x.png`, pixels: points * 2 },
-]);
+const BACKGROUND: Rgb = [0x10, 0x10, 0x15];
+const LAVENDER: Rgb = [0xbc, 0xad, 0xff];
 
 function inTile(x: number, y: number): boolean {
   const nearestX = Math.min(Math.max(x, VIEW_MIN + TILE_RADIUS), VIEW_MIN + VIEW_SIZE - TILE_RADIUS);
@@ -30,26 +21,10 @@ function inTile(x: number, y: number): boolean {
   return insideBox && Math.hypot(x - nearestX, y - nearestY) <= TILE_RADIUS;
 }
 
-function inSector(angle: number, start: number): boolean {
-  return (((angle - start) % 360) + 360) % 360 <= SECTOR_SPAN;
-}
-
 function colorAt(x: number, y: number): Rgb | null {
-  if (!inTile(x, y)) {
-    return null;
-  }
-  const radius = Math.hypot(x - CENTER, y - CENTER);
-  if (radius <= DOT_RADIUS) {
-    return CYAN;
-  }
-  if (radius < INNER_RADIUS || radius > OUTER_RADIUS) {
-    return NAVY;
-  }
-  const angle = (Math.atan2(y - CENTER, x - CENTER) * 180) / Math.PI;
-  if (inSector(angle, -90)) {
-    return CYAN;
-  }
-  return inSector(angle, 90) ? SLATE : NAVY;
+  if (!inTile(x, y)) return null;
+  // Center the visible bounds of the mark in the rounded tile.
+  return inWave((x - CENTER) / WAVE_SCALE + 14.5, (y - CENTER) / WAVE_SCALE + 14) ? LAVENDER : BACKGROUND;
 }
 
 function toView(pixel: number, size: number): number {

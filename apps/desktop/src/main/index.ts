@@ -8,8 +8,8 @@ import { hardenWebContents } from './security/harden';
 import { runInBackground } from './windows/window-presentation';
 
 function failStartup(error: unknown): void {
-  consoleLogger.error('Codevo Whisper failed to start', error);
-  dialog.showErrorBox('Codevo Whisper sa nepodarilo spustiť', String(error));
+  consoleLogger.error('Vesper failed to start', error);
+  dialog.showErrorBox('Vesper sa nepodarilo spustiť', String(error));
   app.quit();
 }
 

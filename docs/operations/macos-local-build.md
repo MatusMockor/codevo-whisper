@@ -1,10 +1,10 @@
 # Signed local macOS build
 
-Phase 1, Task 12. Builds a Developer ID signed `Codevo Whisper.app` for the owner's Mac and installs it to `~/Applications`. No DMG, no notarization (that is the release pipeline, see `docs/operations/release.md`).
+Phase 1, Task 12. Builds a Developer ID signed `Vesper.app` for the owner's Mac and installs it to `~/Applications`. No DMG, no notarization (that is the release pipeline, see `docs/operations/release.md`).
 
 ## Prerequisites
 
-- Xcode command line tools (`swiftc`, `codesign`, `iconutil`), `cmake` and `ninja` (`brew install cmake ninja`).
+- Xcode command line tools (`swiftc`, `codesign`), `cmake` and `ninja` (`brew install cmake ninja`).
 - Node from `.nvmrc`, pnpm from `packageManager`, `pnpm install` done.
 - The identity `Developer ID Application: codevo s.r.o. (U574W69TH6)` in the login keychain (`security find-identity -v -p codesigning`). The first signing run can show a keychain prompt asking to allow `codesign` to use the key; choose "Always Allow".
 
@@ -22,14 +22,14 @@ Steps, in order:
 3. `pnpm --filter @codevo-whisper/desktop build` (electron-vite bundle in `apps/desktop/out/`).
 4. `electron-builder --mac dir --arm64 --publish never` with `apps/desktop/electron-builder.yml`: flips the Electron fuses, copies `model-catalog.json` and `bin/arm64/*` into `Contents/Resources/` (the paths `resolveModelCatalog`, `resolveTranscribeBinary` and `resolveHelperBinary` use when packaged), signs the app with the entitlements in `apps/desktop/build/entitlements.mac.plist` and skips the already signed binaries in `Contents/Resources/bin/` (`mac.signIgnore`), so their identifiers survive.
 5. `scripts/release/verify-signature.sh` (deep strict verify, identifier, team, hardened runtime and timestamp of the app and both binaries), `scripts/release/verify-binaries.sh` (arch slice and minos <= 13.0 of every binary in `Contents/Resources/bin/<arch>`) and `scripts/release/verify-fuses.ts` (fuse wire against `electronFuses` in `electron-builder.yml`).
-6. Copies the app with `ditto` into a temp dir inside `~/Applications`, verifies the copy, and only then moves it into place as `~/Applications/Codevo Whisper.app` (the previous install is removed after the move).
+6. Copies the app with `ditto` into a temp dir inside `~/Applications`, verifies the copy, and only then moves it into place as `~/Applications/Vesper.app` (the previous install is removed after the move).
 
-The packaged app excludes the test-only `out/main/fake-input-helper-*.js` chunk (`files` in `electron-builder.yml`). The script must run with Codevo Whisper quit. `x64` works the same way (`scripts/build-mac-local.sh x64`, app built under `apps/desktop/release/mac/`).
+The packaged app excludes the test-only `out/main/fake-input-helper-*.js` chunk (`files` in `electron-builder.yml`). The script must run with Vesper quit. `x64` works the same way (`scripts/build-mac-local.sh x64`, app built under `apps/desktop/release/mac/`).
 
 ## Launch
 
 ```bash
-env -u ELECTRON_RUN_AS_NODE open "$HOME/Applications/Codevo Whisper.app"
+env -u ELECTRON_RUN_AS_NODE open "$HOME/Applications/Vesper.app"
 ```
 
 Shells started by Claude Code or VS Code export `ELECTRON_RUN_AS_NODE=1`. With the `runAsNode` fuse off the app ignores it and starts normally, but `env -u` keeps launches from terminals independent of the fuse state.
@@ -37,29 +37,29 @@ Shells started by Claude Code or VS Code export `ELECTRON_RUN_AS_NODE=1`. With t
 ## Manual verification
 
 ```bash
-codesign --verify --deep --strict --verbose=2 "$HOME/Applications/Codevo Whisper.app"
-pnpm --dir apps/desktop exec electron-fuses read --app "$HOME/Applications/Codevo Whisper.app"
-ELECTRON_RUN_AS_NODE=1 open -g -W "$HOME/Applications/Codevo Whisper.app"
+codesign --verify --deep --strict --verbose=2 "$HOME/Applications/Vesper.app"
+pnpm --dir apps/desktop exec electron-fuses read --app "$HOME/Applications/Vesper.app"
+ELECTRON_RUN_AS_NODE=1 open -g -W "$HOME/Applications/Vesper.app"
 ```
 
 The last command must start the app (tray icon, input helper process) instead of exiting after a second as plain Node; quit it from the tray to let `open -W` return.
 
 ## App icon
 
-`apps/desktop/build/icon.icns` is generated from the codevo mark (geometry of the `logo` symbol in `docs/design/mockup.html`: navy tile, cyan and slate arcs, cyan dot) by
+The sidebar, menu bar and app icons share the waveform in `apps/desktop/src/shared/vesper-mark.ts`. Regenerate the macOS and Linux icons with the following command.
 
 ```bash
 node scripts/icon/generate-icon.ts
 ```
 
-The script rasterizes every iconset size directly (4x4 supersampling, tile at 824/1024 of the canvas like the macOS icon grid) and packs them with `iconutil`.
+The script rasterizes every iconset size directly (4x4 supersampling, tile at 824/1024 of the canvas like the macOS icon grid) and writes `apps/desktop/build/icon.icns` and `apps/desktop/build/icon.png`.
 
 ## Owner test checklist
 
 Run from `~/Applications` with `env -u ELECTRON_RUN_AS_NODE open`. Record each result (OK / problem with details) in Results below.
 
 1. Onboarding appears on the first start.
-2. Permission prompts name `Codevo Whisper` (not Electron, not `codevo-input-helper`): Microphone, Accessibility, Input Monitoring. System Settings lists `Codevo Whisper` under each.
+2. Permission prompts name `Vesper` (not Electron, not `codevo-input-helper`): Microphone, Accessibility, Input Monitoring. System Settings lists `Vesper` under each.
 3. Hotkey recording: record right Control on the owner's keyboard; the recorder shows it and rejects a non-modifier key.
 4. Model download: the recommended model (Parakeet Ultra Q8_0 on Apple Silicon) downloads only after the click, shows progress, can be paused and resumed, ends ready.
 5. Dictation inserts the text into T3 Code, Notes, Slack, VS Code, Terminal and Chrome (hold mode and toggle mode).
@@ -76,7 +76,7 @@ Run from `~/Applications` with `env -u ELECTRON_RUN_AS_NODE open`. Record each r
 | # | Check | Result | Notes |
 |---|---|---|---|
 | 1 | Onboarding | | |
-| 2 | Permission prompts name Codevo Whisper | | |
+| 2 | Permission prompts name Vesper | | |
 | 3 | Hotkey recording | | |
 | 4 | Model download | | |
 | 5 | Dictation into apps | | |

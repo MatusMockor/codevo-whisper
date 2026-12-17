@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-app="${1:?usage: scripts/release/notarize-app.sh <path/to/Codevo Whisper.app>}"
+app="${1:?usage: scripts/release/notarize-app.sh <path/to/Vesper.app>}"
 [ -d "$app" ] || { echo "missing $app" >&2; exit 1; }
 here="$(cd "$(dirname "$0")" && pwd)"
 

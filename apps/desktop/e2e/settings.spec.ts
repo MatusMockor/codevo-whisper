@@ -65,10 +65,10 @@ test.describe('settings api', () => {
     await start();
   });
 
-  test('runs as Codevo Whisper with the isolated user data directory', async () => {
+  test('runs as Vesper with the isolated user data directory', async () => {
     const identity = await app.evaluate(({ app: electronApp }) => ({ name: electronApp.getName(), userData: electronApp.getPath('userData') }));
 
-    expect(identity).toEqual({ name: 'Codevo Whisper', userData: userDataDir });
+    expect(identity).toEqual({ name: 'Vesper', userData: userDataDir });
   });
 
   test('exposes a frozen api with the default settings', async () => {
@@ -132,7 +132,7 @@ test.describe('settings api', () => {
     await mkdir(join(userDataDir, 'settings.json'));
     await start();
 
-    await expect(page).toHaveTitle('Codevo Whisper');
+    await expect(page).toHaveTitle('Vesper');
     expect(appWindows(app)).toHaveLength(1);
     expect(await page.evaluate(() => window.codevo.getSettings())).toEqual(DEFAULTS);
   });
@@ -176,7 +176,7 @@ async function pointerDrag(source: Locator, target: Locator, position?: { x: num
 
 async function resizeMainWindow(width: number, height: number): Promise<void> {
   await app.evaluate(({ BrowserWindow }, size) => {
-    BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Codevo Whisper')?.setSize(size.width, size.height);
+    BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Vesper')?.setSize(size.width, size.height);
   }, { width, height });
   await expect.poll(() => page.evaluate(() => window.innerHeight)).toBeGreaterThan(height - 200);
 }

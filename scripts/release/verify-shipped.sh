@@ -14,7 +14,7 @@ require_notarization="${REQUIRE_NOTARIZATION:-1}"
 work="$(mktemp -d)"
 mount_point="$work/dmg"
 cleanup() {
-  if [ -d "$mount_point/Codevo Whisper.app" ]; then
+  if [ -d "$mount_point/Vesper.app" ]; then
     hdiutil detach "$mount_point" -quiet || true
   fi
   rm -rf "$work"
@@ -33,13 +33,13 @@ verify_app() {
 }
 
 ditto -x -k "$zip" "$work/zip"
-verify_app "$work/zip/Codevo Whisper.app"
+verify_app "$work/zip/Vesper.app"
 
 mkdir -p "$mount_point"
 hdiutil attach "$dmg" -nobrowse -noautoopen -readonly -mountpoint "$mount_point" -quiet
-verify_app "$mount_point/Codevo Whisper.app"
+verify_app "$mount_point/Vesper.app"
 
 if [ "$require_notarization" = "1" ]; then
-  "$here/verify-notarization.sh" "$work/zip/Codevo Whisper.app" "$dmg"
+  "$here/verify-notarization.sh" "$work/zip/Vesper.app" "$dmg"
 fi
 echo "shipped $arch artifacts verified"

@@ -126,10 +126,10 @@ export function trayMenuTemplate(model: TrayMenuModel, actions: TrayMenuActions)
     microphoneMenu(model, actions),
     languageMenu(model, actions),
     SEPARATOR,
-    { label: 'Otvoriť Codevo Whisper', click: () => actions.openApp() },
+    { label: 'Otvoriť Vesper', click: () => actions.openApp() },
     { label: 'Nastavenia…', accelerator: 'Command+,', registerAccelerator: false, click: () => actions.openSettings() },
     { label: 'Skontrolovať aktualizácie', enabled: model.updateCheckable, click: () => actions.checkForUpdates() },
     SEPARATOR,
-    { label: 'Ukončiť Codevo Whisper', accelerator: 'Command+Q', registerAccelerator: false, click: () => actions.quit() },
+    { label: 'Ukončiť Vesper', accelerator: 'Command+Q', registerAccelerator: false, click: () => actions.quit() },
   ];
 }

@@ -17,7 +17,7 @@ type FakeHelperGlobal = {
 };
 
 const INPUT_MONITORING_PANE = 'x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent';
-const MANUAL_ADD_HINT = 'Ak tam Codevo Whisper nie je, kliknite v zozname na + a vyberte ju, alebo ju tam presuňte z Findera.';
+const MANUAL_ADD_HINT = 'Ak tam Vesper nie je, kliknite v zozname na + a vyberte ju, alebo ju tam presuňte z Findera.';
 
 const DEFAULT_MODEL_NAME = process.arch === 'arm64' ? 'Parakeet Ultra' : 'Parakeet Ultra (malý)';
 

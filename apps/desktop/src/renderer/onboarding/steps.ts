@@ -6,7 +6,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   {
     short: 'Mikrofón',
     title: 'Prístup k mikrofónu',
-    lead: 'Codevo Whisper počuje iba to, čo nadiktujete. Mikrofón sa zapne, až keď stlačíte skratku, a po skončení diktovania sa vypne.',
+    lead: 'Vesper počuje iba to, čo nadiktujete. Mikrofón sa zapne, až keď stlačíte skratku, a po skončení diktovania sa vypne.',
   },
   {
     short: 'Povolenia',

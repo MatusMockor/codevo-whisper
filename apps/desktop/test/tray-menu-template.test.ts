@@ -75,11 +75,11 @@ describe('trayMenuTemplate', () => {
       'Mikrofón',
       'Jazyk',
       '---',
-      'Otvoriť Codevo Whisper',
+      'Otvoriť Vesper',
       'Nastavenia…',
       'Skontrolovať aktualizácie',
       '---',
-      'Ukončiť Codevo Whisper',
+      'Ukončiť Vesper',
     ]);
   });
 
@@ -179,9 +179,9 @@ describe('trayMenuTemplate', () => {
     const { actions, calls } = recordingActions();
     const items = trayMenuTemplate(MODEL, actions);
 
-    click(item(items, 'Otvoriť Codevo Whisper'));
+    click(item(items, 'Otvoriť Vesper'));
     click(item(items, 'Nastavenia…'));
-    click(item(items, 'Ukončiť Codevo Whisper'));
+    click(item(items, 'Ukončiť Vesper'));
 
     expect(calls).toEqual(['open-app', 'open-settings', 'quit']);
   });

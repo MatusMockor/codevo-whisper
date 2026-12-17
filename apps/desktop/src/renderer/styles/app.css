@@ -89,61 +89,12 @@ kbd {
   height: 28px;
 }
 
+.onboarding,
 .shell {
-  --win: #fcfcfe;
-  --rail: #f3f3f8;
-  --panel: #fff;
-  --panel-2: #f4f3f9;
-  --panel-3: #ecebf3;
-  --inset: #eeedf5;
-  --line: #e4e3ec;
-  --line-2: #d3d1df;
-  --line-3: #bcb8ce;
-  --ink: #201f2b;
-  --ink-2: #53525e;
-  --ink-3: #6b6a7c;
-  --amber: #bcadff;
-  --amber-hi: #cabbff;
-  --amber-press: #ad97fa;
-  --amber-text: #6e53c5;
-  --amber-ink: #20182c;
-  --amber-wash: #e7e2fb;
-  --amber-line: #ac99ec;
-  --wave-center: #764bde;
-  --ok: #16a77e;
-  --focus: var(--amber-text);
-  --lamp-hover: var(--amber-hi);
-  --lamp-press: var(--amber-press);
-  --seg-bg: var(--inset);
-  --seg-on: var(--panel);
-  --sel: var(--amber-wash);
   --side-width: clamp(166px, 20vw, 198px);
   height: 100%;
   color: var(--ink);
   background: var(--win);
-}
-
-@media (prefers-color-scheme: dark) {
-  .shell {
-    --win: #17171d;
-    --rail: #101015;
-    --panel: #202027;
-    --panel-2: #2a2933;
-    --panel-3: #32313c;
-    --inset: #131319;
-    --line: #33333c;
-    --line-2: #41404e;
-    --line-3: #565460;
-    --ink: #f6f5fb;
-    --ink-2: #c2c1ce;
-    --ink-3: #a4a3b4;
-    --amber-text: #bcadff;
-    --amber-wash: #b39dff20;
-    --amber-line: #7969b0;
-    --wave-center: #d2afff;
-    --ok: #63d5ac;
-    --seg-on: var(--panel-3);
-  }
 }
 
 .body {
@@ -192,6 +143,7 @@ kbd {
   -webkit-app-region: no-drag;
 }
 
+.brand svg,
 .rail-logo svg {
   color: var(--amber-text);
 }

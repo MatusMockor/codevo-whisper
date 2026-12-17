@@ -12,17 +12,17 @@ const TEMPLATE: Rgba = [0, 0, 0, 1];
 const DIMMED: Rgba = [0, 0, 0, 0.45];
 const LIGHT: Rgba = [255, 255, 255, 1];
 const LIGHT_DIMMED: Rgba = [255, 255, 255, 0.45];
-const AMBER: Rgba = [240, 162, 58, 1];
+const LAVENDER: Rgba = [188, 173, 255, 1];
 
 export type TrayIconSpec = MarkSpec & { template: boolean };
 
 export function trayIconSpec(kind: TrayIconKind, platform: NodeJS.Platform, frame = 0): TrayIconSpec {
   const ink = platform === 'linux' ? LIGHT : TEMPLATE;
   if (kind === 'recording') {
-    return { color: AMBER, rotationDeg: 0, badge: false, template: false };
+    return { color: LAVENDER, rotationDeg: 0, badge: false, template: false };
   }
   if (kind === 'processing') {
-    return { color: ink, rotationDeg: (frame % SPIN_FRAMES) * (180 / SPIN_FRAMES), badge: false, template: true };
+    return { color: ink, rotationDeg: (frame % SPIN_FRAMES) * (360 / SPIN_FRAMES), badge: false, template: true };
   }
   if (kind === 'paused') {
     return { color: platform === 'linux' ? LIGHT_DIMMED : DIMMED, rotationDeg: 0, badge: false, template: true };

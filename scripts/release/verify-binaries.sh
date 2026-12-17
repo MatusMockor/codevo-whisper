@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-app="${1:?usage: scripts/release/verify-binaries.sh <path/to/Codevo Whisper.app> <arm64|x64>}"
-arch="${2:?usage: scripts/release/verify-binaries.sh <path/to/Codevo Whisper.app> <arm64|x64>}"
+app="${1:?usage: scripts/release/verify-binaries.sh <path/to/Vesper.app> <arm64|x64>}"
+arch="${2:?usage: scripts/release/verify-binaries.sh <path/to/Vesper.app> <arm64|x64>}"
 max_minos="${MAX_MINOS:-13.0}"
 bin="$app/Contents/Resources/bin/$arch"
 

@@ -7,8 +7,6 @@ const RENDERER = join(import.meta.dirname, '..', 'src', 'renderer');
 
 const THEMED_PROPERTY = /(^|[\s,])(color|background(-color)?|border(-[a-z]+)?-color|border|box-shadow|outline(-color)?|fill|stroke|all)(\s|,|$)/;
 
-const OVERLAY_VARIABLES = new Set(['f-ui', 'f-mono', 'radius-pill', 'lvl']);
-
 function source(...path: string[]): string {
   return readFileSync(join(RENDERER, ...path), 'utf8');
 }
@@ -65,10 +63,11 @@ describe('theme-aware styles', () => {
     expect(files.flatMap((path) => unstyledTags(path, new Set(['button', 'textarea'])))).toEqual([]);
   });
 
-  it('keeps the overlay dark in both themes by using only its own fixed tokens', () => {
+  it('lets the overlay follow the app theme and resolves every colour token', () => {
     const overlay = source('overlay', 'overlay.css');
-    expect(overlay).toContain('color-scheme: dark;');
-    expect(variables(overlay).filter((name) => !name.startsWith('ov-') && !OVERLAY_VARIABLES.has(name))).toEqual([]);
-    expect([...darkBlock(source('styles', 'tokens.css')).matchAll(/--ov-[a-z0-9-]+:/g)]).toEqual([]);
+    const tokens = source('styles', 'tokens.css');
+    expect(overlay).not.toMatch(/color-scheme:\s*(dark|light);/);
+    const defined = new Set([...(`${tokens}\n${overlay}`).matchAll(/--([a-z0-9-]+):/g)].map((match) => match[1]));
+    expect(variables(overlay).filter((name) => !defined.has(name))).toEqual([]);
   });
 });

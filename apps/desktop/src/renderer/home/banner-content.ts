@@ -16,7 +16,7 @@ export function hotkeyVerb(mode: DictationMode): HotkeyVerb {
 
 export const ACTION_MESSAGES = {
   hotkey: 'Nastavte klávesovú skratku, ktorou budete diktovať.',
-  repair: 'Server treba znova spárovať. Kým to neurobíte, Codevo Whisper naň neposiela zvuk.',
+  repair: 'Server treba znova spárovať. Kým to neurobíte, Vesper naň neposiela zvuk.',
   permissions: 'Povoľte prístup k mikrofónu, monitorovaniu vstupu a prístupnosti.',
 } as const;
 

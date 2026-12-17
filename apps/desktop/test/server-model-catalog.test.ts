@@ -28,7 +28,7 @@ const REFUSALS: Readonly<Record<string, string>> = {
   insufficient_space: 'Na serveri nie je dosť miesta pre tento model.',
   model_in_use: 'Model sa práve používa na prepis. Skúste ho odstrániť o chvíľu.',
   model_not_removable: 'Predvolený model sa nedá odstrániť.',
-  unknown_model: 'Server tento model nepozná. Skontrolujte, či na serveri beží aktuálna verzia Codevo Whisper.',
+  unknown_model: 'Server tento model nepozná. Skontrolujte, či na serveri beží aktuálna verzia serverového softvéru.',
   stt_unavailable: 'Služba prepisu na serveri neodpovedá. Skúste to znova o chvíľu.',
   unreachable: 'Server sa nepodarilo kontaktovať. Skontrolujte spojenie a skúste to znova.',
   unsupported: 'Server správu modelov nepodporuje. Aktualizujte ho na verziu 0.6.0 alebo novšiu.',

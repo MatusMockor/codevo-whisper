@@ -56,7 +56,10 @@ if [[ -f "$env_file" ]]; then
   done < "$env_file"
 fi
 
-worker_source="${STT_WORKER_BINARY:-/opt/Codevo Whisper/resources/bin/x64/cw-stt-worker-vulkan}"
+worker_source="${STT_WORKER_BINARY:-/opt/Vesper/resources/bin/x64/cw-stt-worker-vulkan}"
+if [[ -z "${STT_WORKER_BINARY:-}" && ! -x "$worker_source" ]]; then
+  worker_source="/opt/Codevo Whisper/resources/bin/x64/cw-stt-worker-vulkan"
+fi
 worker="$app_dir/bin/cw-stt-worker"
 desktop_models="$HOME/.config/Codevo Whisper/models"
 conditioned_model="$app_dir/models/canary-1b-v2-Q8_0.gguf"
@@ -85,7 +88,7 @@ for setting in "${settings[@]}"; do
   export "$setting"
 done
 
-[[ -x "$worker_source" ]] || fail "STT worker not found: $worker_source. Install the Codevo Whisper desktop app or set STT_WORKER_BINARY."
+[[ -x "$worker_source" ]] || fail "STT worker not found: $worker_source. Install the Vesper desktop app or set STT_WORKER_BINARY."
 [[ -f "$STT_MODEL_PATH" ]] || fail "model not found: $STT_MODEL_PATH. Download Parakeet Ultra in the desktop app or set STT_MODEL_PATH."
 require_explicit_model STT_CONDITIONED_MODEL_PATH "$explicit_conditioned"
 require_explicit_model STT_LID_MODEL_PATH "$explicit_lid"

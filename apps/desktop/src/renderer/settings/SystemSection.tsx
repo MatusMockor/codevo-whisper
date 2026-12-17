@@ -49,7 +49,7 @@ function ResetStats() {
 export function SystemSection({ launchAtLogin }: { launchAtLogin: boolean }) {
   return (
     <SettingsGroup group="system">
-      <SettingsRow id="launch-at-login" title="Spustiť po prihlásení" description="Codevo Whisper sa potichu usadí v lište.">
+      <SettingsRow id="launch-at-login" title="Spustiť po prihlásení" description="Vesper sa potichu usadí v lište.">
         <Switch label="Spustiť po prihlásení" checked={launchAtLogin} onChange={(checked) => saveSettings({ launchAtLogin: checked })} />
       </SettingsRow>
       <ResetStats />

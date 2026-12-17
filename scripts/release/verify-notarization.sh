@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-app="${1:?usage: scripts/release/verify-notarization.sh <path/to/Codevo Whisper.app> <file.dmg>}"
-dmg="${2:?usage: scripts/release/verify-notarization.sh <path/to/Codevo Whisper.app> <file.dmg>}"
+app="${1:?usage: scripts/release/verify-notarization.sh <path/to/Vesper.app> <file.dmg>}"
+dmg="${2:?usage: scripts/release/verify-notarization.sh <path/to/Vesper.app> <file.dmg>}"
 here="$(cd "$(dirname "$0")" && pwd)"
 
 assessment="$("$here/retry.sh" network spctl --assess --type execute -vv "$app" 2>&1)" || { echo "$assessment" >&2; echo "$app was rejected by spctl" >&2; exit 1; }

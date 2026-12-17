@@ -27,7 +27,7 @@ export function VoiceCard({ route }: { route: VoiceRoute }) {
         <div className="last-top">
           <h2 id={neverId}>
             <Glyph name="lock" size="sm" />
-            Čo Codevo Whisper nerobí
+            Čo Vesper nerobí
           </h2>
         </div>
         <ul className="never">

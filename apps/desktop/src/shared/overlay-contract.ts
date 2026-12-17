@@ -6,7 +6,7 @@ export type OverlayAction = (typeof OVERLAY_ACTIONS)[number];
 
 export type BlockedReason = 'focus' | 'secure';
 
-export type OverlayTarget = { name: string; icon?: string; lock: 'unlocked' | 'locked' | 'unavailable' };
+export type OverlayTarget = { name: string; lock: 'unlocked' | 'locked' | 'unavailable' };
 
 export type LiveText = { confirmed: string; tentative: string };
 

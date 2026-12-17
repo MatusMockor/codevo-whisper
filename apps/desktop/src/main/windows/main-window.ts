@@ -1,11 +1,9 @@
-import { BrowserWindow, type BrowserWindowConstructorOptions } from 'electron';
+import { app, BrowserWindow, type BrowserWindowConstructorOptions } from 'electron';
 import { fileURLToPath } from 'node:url';
 import type { PageId } from '../../shared/pages';
 import { loadSource } from './load-source';
 import { rendererSource } from './renderer-source';
 import type { WindowPresentation } from './window-presentation';
-
-const APP_TITLE = 'Codevo Whisper';
 
 function windowChrome(): BrowserWindowConstructorOptions {
   if (process.platform !== 'darwin') {
@@ -16,7 +14,7 @@ function windowChrome(): BrowserWindowConstructorOptions {
 
 export function createMainWindow(page: PageId, presentation: WindowPresentation): BrowserWindow {
   const window = new BrowserWindow({
-    title: APP_TITLE,
+    title: app.getName(),
     width: 980,
     height: 680,
     minWidth: 760,

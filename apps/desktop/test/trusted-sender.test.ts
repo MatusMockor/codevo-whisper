@@ -2,7 +2,7 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { isTrustedSenderUrl } from '../src/main/ipc/trusted-sender';
 
-const indexPath = '/Applications/Codevo Whisper.app/Contents/Resources/app.asar/out/renderer/index.html';
+const indexPath = '/Applications/Vesper.app/Contents/Resources/app.asar/out/renderer/index.html';
 
 describe('isTrustedSenderUrl', () => {
   it('trusts the bundled renderer document', () => {

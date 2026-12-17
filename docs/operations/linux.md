@@ -8,7 +8,7 @@ In Settings > Prístup k systému, click **Povoliť rozpoznávanie polí** to en
 
 ## Runtime prerequisites
 
-Run Codevo Whisper as your normal desktop user. Never run the application or helper as root. The application does not change groups, device permissions, compositor settings or sandbox configuration.
+Run Vesper as your normal desktop user. Never run the application or helper as root. The application does not change groups, device permissions, compositor settings or sandbox configuration.
 
 The native helper requires GTK3/GDK-X11, JSON-GLib, GLib/GIO, AT-SPI2, libevdev, libudev, X11, Xi, XTest and XFixes. The deb declares these libraries alongside Electron's dependencies. On Ubuntu 24.04 their runtime packages include `libgtk-3-0t64`, `libjson-glib-1.0-0`, `libglib2.0-0t64`, `libatspi2.0-0t64`, `libevdev2`, `libudev1`, `libxi6`, `libxtst6`, `libx11-6` and `libxfixes3`. Ubuntu provides the historical GTK, GLib and AT-SPI package names used in deb dependencies through those t64 packages. Both workers also require the system C/C++ runtime. Artifacts built on Ubuntu 24.04 do not establish compatibility with older distributions.
 
@@ -32,7 +32,7 @@ Clipboard transactions distinguish Copy from paste and restore from leave. Copy 
 
 ## Release packages
 
-Every release tag publishes the AppImage and the deb for x64 and arm64 to the GitHub release, together with `latest-linux.yml`, `latest-linux-arm64.yml` and `SHA256SUMS-linux-<arch>`; `release.yml` builds them through the reusable `release-linux.yml` and verifies the manifests before and after the upload (see `docs/operations/release.md`, Linux). The AppImage updates in the app from those manifests. The deb is a manual package: the app only reads the manifest version, shows the newer version and links to the release page. On hosts that restrict unprivileged user namespaces (Ubuntu 24.04 default `kernel.apparmor_restrict_unprivileged_userns=1`), electron-builder's AppImage launcher adds `--no-sandbox`, so the AppImage runs without the Chromium sandbox; the deb installs an AppArmor profile for `/opt/Codevo Whisper/codevo-whisper` and keeps it.
+Every release tag publishes the AppImage and the deb for x64 and arm64 to the GitHub release, together with `latest-linux.yml`, `latest-linux-arm64.yml` and `SHA256SUMS-linux-<arch>`; `release.yml` builds them through the reusable `release-linux.yml` and verifies the manifests before and after the upload (see `docs/operations/release.md`, Linux). The AppImage updates in the app from those manifests. The deb is a manual package: the app only reads the manifest version, shows the newer version and links to the release page. On hosts that restrict unprivileged user namespaces (Ubuntu 24.04 default `kernel.apparmor_restrict_unprivileged_userns=1`), electron-builder's AppImage launcher adds `--no-sandbox`, so the AppImage runs without the Chromium sandbox; the deb installs an AppArmor profile for `/opt/Vesper/codevo-whisper` and keeps it.
 
 ## Build without publishing
 

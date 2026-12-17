@@ -11,7 +11,7 @@ type TerminalState = Extract<OverlayState, { kind: 'inserted' | 'copied' | 'bloc
 export const MESSAGES = Object.freeze({
   noModel: 'Lokálny model chýba',
   brokenModel: 'Model chýba alebo je poškodený',
-  binaryMissing: 'Chýba program na prepis. Nainštalujte Codevo Whisper znova.',
+  binaryMissing: 'Chýba program na prepis. Nainštalujte Vesper znova.',
   languagesRequired: 'Zvolený model potrebuje zvolené jazyky.',
   languagesPackMissing: 'Pre zvolené jazyky chýbajú modely. Stiahnite ich v Nastaveniach.',
   engineUnavailable: 'Prepis teraz nie je dostupný',

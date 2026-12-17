@@ -173,7 +173,7 @@ The gateway logs one JSON line per dictation: `deviceId`, `audioSeconds`, `final
 
 On a Linux machine with the Codevo Whisper desktop app, the gateway and the sidecar can run as two systemd user services that reuse the app's STT worker and model. No Docker, no GPU passthrough.
 
-Requirements: Node.js 24+ and pnpm on `PATH`, the desktop app installed (`/opt/Codevo Whisper`) and Parakeet Ultra downloaded in it (`~/.config/Codevo Whisper/models/parakeet-ultra-q8.gguf`). For "Výber jazykov" also download Canary 1B v2 and the language ID model in the app (`canary-1b-v2-q8.gguf` and `langid-voxlingua107-q8.gguf` in the same folder). Without them the script prints `Výber jazykov nebude dostupný, stiahnite Canary 1B v2 a rozpoznávanie jazyka v aplikácii`, installs anyway, and the server offers only automatic dictation.
+Requirements: Node.js 24+ and pnpm on `PATH`, the desktop app installed (`/opt/Vesper`) and Parakeet Ultra downloaded in it (`~/.config/Codevo Whisper/models/parakeet-ultra-q8.gguf`). For "Výber jazykov" also download Canary 1B v2 and the language ID model in the app (`canary-1b-v2-q8.gguf` and `langid-voxlingua107-q8.gguf` in the same folder). Without them the script prints `Výber jazykov nebude dostupný, stiahnite Canary 1B v2 a rozpoznávanie jazyka v aplikácii`, installs anyway, and the server offers only automatic dictation.
 
 ```bash
 CW_PUBLIC_ENDPOINT=wss://<host>.ts.net scripts/install-server-service.sh

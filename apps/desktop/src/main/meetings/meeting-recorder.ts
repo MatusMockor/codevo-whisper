@@ -38,7 +38,7 @@ type Recording = {
 };
 
 const SYSTEM_SILENCE_MS = 3000;
-const CAPTURE_FAILED_NOTE = 'Zvuk systému sa nepodarilo zachytiť. Povoľte Codevo Whisper v Nastaveniach systému, časť Súkromie a bezpečnosť, Nahrávanie zvuku systému. Nahráva sa iba mikrofón.';
+const CAPTURE_FAILED_NOTE = 'Zvuk systému sa nepodarilo zachytiť. Povoľte Vesper v Nastaveniach systému, časť Súkromie a bezpečnosť, Nahrávanie zvuku systému. Nahráva sa iba mikrofón.';
 const SILENT_SOURCE_NOTE = 'Zvuk systému neprichádza. Nahráva sa iba mikrofón.';
 const WRITE_FAILED_ERROR = 'Nahrávku sa nepodarilo uložiť. Skontrolujte voľné miesto na disku.';
 

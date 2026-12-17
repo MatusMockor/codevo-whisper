@@ -49,7 +49,7 @@ export class TrayMenu {
 
   create(): void {
     const tray = new Tray(this.icons.image('idle'));
-    tray.setToolTip('Codevo Whisper');
+    tray.setToolTip('Vesper');
     this.tray = tray;
     if (this.deps.platform !== 'linux') {
       tray.on('click', () => this.popUp());

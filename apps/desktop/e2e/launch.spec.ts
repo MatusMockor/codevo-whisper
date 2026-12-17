@@ -23,10 +23,11 @@ test.afterEach(async () => {
   await removeUserDataDir(userDataDir);
 });
 
-test('shows a window titled Codevo Whisper with the sidebar sections', async () => {
-  await expect(page).toHaveTitle('Codevo Whisper');
+test('shows a window titled Vesper with the sidebar sections', async () => {
+  await expect(page).toHaveTitle('Vesper');
+  await expect(page.locator('.rail-logo')).toHaveText('Vesper');
   const nativeTitle = await app.evaluate(({ BrowserWindow }, mainPage) => BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().endsWith(mainPage))?.getTitle(), MAIN_PAGE);
-  expect(nativeTitle).toBe('Codevo Whisper');
+  expect(nativeTitle).toBe('Vesper');
 
   const sidebar = page.getByRole('tablist', { name: 'Sekcie aplikácie' });
   for (const label of ['Domov', 'Stretnutia', 'Prepis', 'História', 'Súkromie', 'Nastavenia']) {

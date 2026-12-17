@@ -44,7 +44,6 @@ export type SessionCoordinatorDeps = {
   enableServer?: () => Promise<void>;
   polish?: (request: PolishRequest, signal: AbortSignal) => Promise<Polished>;
   failedRecording?: FailedRecording;
-  appIcon?: (path: string) => Promise<string | null>;
   clock?: () => number;
   platform?: NodeJS.Platform;
   logger?: Logger;
@@ -368,7 +367,6 @@ export class SessionCoordinator {
       },
       failed: (pcm) => this.keepFailed(start, pcm),
       polish: this.deps.polish ?? (({ text }) => Promise.resolve({ text, failure: null })),
-      ...(this.deps.appIcon === undefined ? {} : { appIcon: this.deps.appIcon }),
       captureLane: this.captureLane,
       pipeline: this.pipeline,
       clock: this.deps.clock ?? Date.now,

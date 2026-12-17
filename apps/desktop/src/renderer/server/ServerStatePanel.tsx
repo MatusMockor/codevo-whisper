@@ -13,7 +13,7 @@ function Unreachable({ server }: { server: PairedServerView }) {
       <div>
         <b>Server neodpovedá</b>
         <p>
-          Codevo Whisper sa nevie spojiť so serverom na adrese <code>{server.endpoint}</code>. {unreachableHint(server.endpoint)}
+          Vesper sa nevie spojiť so serverom na adrese <code>{server.endpoint}</code>. {unreachableHint(server.endpoint)}
         </p>
         <p className="srv-panel-note">Aplikácia to skúša znova sama, aj po prebudení počítača.</p>
       </div>
@@ -60,7 +60,7 @@ function Disconnected({ restoreOrder, localReady, onDownloadModel }: Omit<PanelP
       <div>
         <b>Server je odpojený</b>
         <p>
-          Codevo Whisper sa k nemu nepripája a neposiela naň zvuk. Párovanie aj kľúče zostávajú uložené, takže ho prepínač Pripojenie k serveru znova pripojí bez nového párovania.{' '}
+          Vesper sa k nemu nepripája a neposiela naň zvuk. Párovanie aj kľúče zostávajú uložené, takže ho prepínač Pripojenie k serveru znova pripojí bez nového párovania.{' '}
           {restoreNote(restoreOrder)}
         </p>
         {!localReady && <p className="srv-panel-warn">Lokálny model nemáte stiahnutý, takže kým je server odpojený, diktovanie nefunguje.</p>}

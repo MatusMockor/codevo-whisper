@@ -38,7 +38,7 @@ function harness(platform: NodeJS.Platform = 'darwin', hotkey: HotkeySetting = n
   });
   const handlers = permissionHandlers({
     permissions,
-    appReveal: new AppReveal({ platform, executablePath: '/Applications/Codevo Whisper.app/Contents/MacOS/Codevo Whisper', shell }),
+    appReveal: new AppReveal({ platform, executablePath: '/Applications/Vesper.app/Contents/MacOS/Vesper', shell }),
     recorder: new KeyRecorder(helper, { cancel: () => undefined }),
     hotkey: { isArmed: () => Promise.resolve(false) },
     relaunch: () => Promise.resolve(),
@@ -69,7 +69,7 @@ describe('permissionHandlers', () => {
 
     await handlers.revealAppInFinder();
 
-    expect(shell.revealed).toEqual(['/Applications/Codevo Whisper.app']);
+    expect(shell.revealed).toEqual(['/Applications/Vesper.app']);
   });
 
   it('offers no Finder reveal outside macOS', async () => {

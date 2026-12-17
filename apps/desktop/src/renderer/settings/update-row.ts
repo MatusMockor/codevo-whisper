@@ -33,7 +33,7 @@ const PHASE_VIEWS: PhaseViews = {
   downloading: (phase) => ({ description: `Sťahujem verziu ${phase.version}… ${phase.percent} %`, actions: [check(true)] }),
   ready: (phase) => ({ description: `Verzia ${phase.version} je pripravená. Nainštaluje sa po reštarte.`, actions: [install()] }),
   installing: (phase) => ({ description: `Reštartujem a inštalujem verziu ${phase.version}…`, actions: [install(true)] }),
-  stalled: (phase) => ({ description: `Inštalácia verzie ${phase.version} sa nedokončila. Ukončite Codevo Whisper a spustite ho znova.`, actions: [] }),
+  stalled: (phase) => ({ description: `Inštalácia verzie ${phase.version} sa nedokončila. Ukončite Vesper a spustite ho znova.`, actions: [] }),
   error: (phase, status) => ({ description: FAILURES[phase.failed](status), actions: [check()] }),
 };
 

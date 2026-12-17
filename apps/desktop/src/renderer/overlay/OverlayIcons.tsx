@@ -1,8 +1,7 @@
-export function MicIcon() {
+export function SparkleIcon() {
   return (
-    <svg className="ic" viewBox="0 0 16 16" aria-hidden="true">
-      <rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5" />
-      <path d="M3 8a5 5 0 0 0 10 0M8 13v1.8" />
+    <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10 3c0 6-2 8-8 9 6 1 8 3 8 9 1-6 3-8 9-9-6-1-8-3-9-9ZM19 2v6m-3-3h6" />
     </svg>
   );
 }

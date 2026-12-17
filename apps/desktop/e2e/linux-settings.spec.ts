@@ -36,7 +36,7 @@ test('Linux paste shortcut settings persist and reject invalid values', async ()
     await shortcut.focus();
     await expect(shortcut).toBeFocused();
     for (const width of [1000, 800]) {
-      await app.evaluate(({ BrowserWindow }, width) => { BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Codevo Whisper')?.setSize(width, 760); }, width);
+      await app.evaluate(({ BrowserWindow }, width) => { BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Vesper')?.setSize(width, 760); }, width);
       await page.screenshot({ path: join(dir, `linux-settings-${width}.png`), fullPage: true });
     }
   } finally { await app.close(); }
@@ -57,7 +57,7 @@ test('Linux Jazyky diktovania reorders the used languages and fits narrow window
     await expect(used().first()).toContainText('Hlavný');
     await expect(used().filter({ hasText: 'Slovenčina' })).toBeFocused();
     await expect.poll(() => page.evaluate(() => window.codevo.getSettings().then((settings) => settings.languages))).toEqual({ mode: 'selected', selected: ['cs', 'sk'] });
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Codevo Whisper')?.setSize(1280, 1150); });
+    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Vesper')?.setSize(1280, 1150); });
     await expect.poll(() => page.evaluate(() => window.innerHeight)).toBeGreaterThan(950);
     const german = page.getByRole('region', { name: 'Ďalšie jazyky' }).getByRole('button', { name: 'Pridať Nemčina', exact: true });
     await german.scrollIntoViewIfNeeded();
@@ -71,7 +71,7 @@ test('Linux Jazyky diktovania reorders the used languages and fits narrow window
     await page.mouse.up();
     await expect(used()).toHaveText([/Nemčina/, /Čeština/, /Slovenčina/]);
     for (const width of [1000, 800]) {
-      await app.evaluate(({ BrowserWindow }, width) => { BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Codevo Whisper')?.setSize(width, 760); }, width);
+      await app.evaluate(({ BrowserWindow }, width) => { BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Vesper')?.setSize(width, 760); }, width);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
       await page.screenshot({ path: join(dir, `linux-languages-${width}.png`), fullPage: true });
     }

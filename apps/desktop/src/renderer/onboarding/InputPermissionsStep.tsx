@@ -31,7 +31,7 @@ function runAction(kind: InputPermissionKind, action: InputPermissionAction): Pr
 function ManualAddHint() {
   return (
     <div className="perm-manual">
-      <p>Ak tam Codevo Whisper nie je, kliknite v zozname na + a vyberte ju, alebo ju tam presuňte z Findera.</p>
+      <p>Ak tam Vesper nie je, kliknite v zozname na + a vyberte ju, alebo ju tam presuňte z Findera.</p>
       <button
         type="button"
         className="btn"

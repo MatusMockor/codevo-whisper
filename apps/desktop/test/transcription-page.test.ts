@@ -86,7 +86,7 @@ describe('Prepis current state', () => {
     expect(now(['server', 'local'], facts(server({ kind: 'repair-needed', reason: 'server-key-changed' }), true))).toEqual({
       tone: 'err',
       title: 'Server treba znova spárovať',
-      detail: 'Kým server znova nespárujete, Codevo Whisper naň neposiela zvuk a z bezpečnostných dôvodov neprejde ani na zálohu.',
+      detail: 'Kým server znova nespárujete, Vesper naň neposiela zvuk a z bezpečnostných dôvodov neprejde ani na zálohu.',
       remedy: { action: 'use-local', alternative: 'pair-server' },
     });
     expect(now(['local'], facts(null, false, { id: 'tiny', status: 'downloading', receivedBytes: 1, totalBytes: 4 }))).toMatchObject({ detail: 'Model sa sťahuje. Diktovanie začne fungovať, keď bude pripravený.' });

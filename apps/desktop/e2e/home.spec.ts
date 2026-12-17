@@ -47,7 +47,7 @@ function tile(label: string): Locator {
 function pushStatus(status: AppStatus): Promise<void> {
   return app.evaluate(({ BrowserWindow }, pushed) => {
     BrowserWindow.getAllWindows()
-      .find((window) => window.getTitle() === 'Codevo Whisper')
+      .find((window) => window.getTitle() === 'Vesper')
       ?.webContents.send('status:changed', pushed);
   }, status);
 }

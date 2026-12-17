@@ -24,7 +24,7 @@ export function MicrophoneStep({ permissions, refresh }: { permissions: Live<Per
     <div className="sbox">
       <PermissionRow
         title="Mikrofón"
-        description={linux ? 'Prístup a dostupnosť mikrofónu sa overia pri nahrávaní. Ak záznam zlyhá, skontrolujte vybrané zariadenie a nastavenia vstupu v Linuxe.' : denied ? 'Prístup je zamietnutý. Povoľte Codevo Whisper v Nastaveniach systému v časti Mikrofón.' : 'macOS sa opýta, či môže Codevo Whisper používať mikrofón.'}
+        description={linux ? 'Prístup a dostupnosť mikrofónu sa overia pri nahrávaní. Ak záznam zlyhá, skontrolujte vybrané zariadenie a nastavenia vstupu v Linuxe.' : denied ? 'Prístup je zamietnutý. Povoľte Vesper v Nastaveniach systému v časti Mikrofón.' : 'macOS sa opýta, či môže Vesper používať mikrofón.'}
         granted={microphone === 'granted'}
         statusLabel={STATUS_LABELS[microphone]}
         actionLabel={denied ? 'Otvoriť Nastavenia systému' : 'Povoliť mikrofón'}

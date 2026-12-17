@@ -36,7 +36,7 @@ if [[ "$version" == *-* ]]; then
   prerelease=(--prerelease)
 fi
 
-gh release create "$tag" --verify-tag --draft ${prerelease[@]+"${prerelease[@]}"} --title "Codevo Whisper $version" --generate-notes "$feed"/*
+gh release create "$tag" --verify-tag --draft ${prerelease[@]+"${prerelease[@]}"} --title "Vesper $version" --generate-notes "$feed"/*
 
 recheck="$(mktemp -d)"
 trap 'rm -rf "$recheck"' EXIT

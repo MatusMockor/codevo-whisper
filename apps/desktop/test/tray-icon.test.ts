@@ -23,23 +23,22 @@ function pngChunks(png: Buffer): Map<string, Buffer> {
 }
 
 describe('rasterizeMark', () => {
-  it('fills the center dot and the arcs and leaves the corners and the gap transparent', () => {
+  it('draws the rising waveform with clear spaces between bars', () => {
     const pixels = rasterizeMark(SIZE, PLAIN);
-
-    expect(alphaAt(pixels, 16, 16)).toBe(255);
-    expect(alphaAt(pixels, 16, 2)).toBe(255);
-    expect(alphaAt(pixels, 15, 29)).toBe(255);
+    expect(alphaAt(pixels, 2, 14)).toBe(255);
+    expect(alphaAt(pixels, 12, 24)).toBe(255);
+    expect(alphaAt(pixels, 28, 6)).toBe(255);
     expect(alphaAt(pixels, 0, 0)).toBe(0);
-    expect(alphaAt(pixels, 16, 10)).toBe(0);
-    expect(alphaAt(pixels, 9, 5)).toBe(0);
+    expect(alphaAt(pixels, 15, 16)).toBe(0);
+    expect(alphaAt(pixels, 28, 18)).toBe(0);
   });
 
-  it('rotates the arcs for the processing frames', () => {
+  it('rotates the waveform for the processing frames', () => {
     const still = rasterizeMark(SIZE, PLAIN);
     const turned = rasterizeMark(SIZE, { ...PLAIN, rotationDeg: 90 });
 
     expect(turned).not.toEqual(still);
-    expect(rasterizeMark(SIZE, { ...PLAIN, rotationDeg: 180 })).toEqual(still);
+    expect(rasterizeMark(SIZE, { ...PLAIN, rotationDeg: 360 })).toEqual(still);
   });
 
   it('draws the error badge with a transparent ring around it', () => {
@@ -50,7 +49,7 @@ describe('rasterizeMark', () => {
   });
 
   it('scales the alpha for the dimmed paused icon', () => {
-    expect(alphaAt(rasterizeMark(SIZE, { ...PLAIN, color: [0, 0, 0, 0.45] }), 16, 16)).toBe(115);
+    expect(alphaAt(rasterizeMark(SIZE, { ...PLAIN, color: [0, 0, 0, 0.45] }), 12, 16)).toBe(115);
   });
 });
 
@@ -76,18 +75,18 @@ describe('encodePng', () => {
 });
 
 describe('trayIconSpec', () => {
-  it('uses an amber icon while recording and template icons otherwise', () => {
-    expect(trayIconSpec('recording', 'darwin')).toMatchObject({ color: [240, 162, 58, 1], template: false });
+  it('uses a lavender icon while recording and template icons otherwise', () => {
+    expect(trayIconSpec('recording', 'darwin')).toMatchObject({ color: [188, 173, 255, 1], template: false });
     expect(trayIconSpec('idle', 'darwin')).toMatchObject({ template: true, badge: false });
     expect(trayIconSpec('error', 'darwin')).toMatchObject({ template: true, badge: true });
     expect(trayIconSpec('paused', 'darwin')).toMatchObject({ template: true, color: [0, 0, 0, 0.45] });
-    expect(trayIconSpec('processing', 'darwin', 3).rotationDeg).toBe(45);
+    expect(trayIconSpec('processing', 'darwin', 3).rotationDeg).toBe(90);
   });
 
   it('draws white icons on Linux, where the panel is dark and template images are not inverted', () => {
     expect(trayIconSpec('idle', 'linux').color).toEqual([255, 255, 255, 1]);
     expect(trayIconSpec('processing', 'linux', 3).color).toEqual([255, 255, 255, 1]);
     expect(trayIconSpec('paused', 'linux').color).toEqual([255, 255, 255, 0.45]);
-    expect(trayIconSpec('recording', 'linux').color).toEqual([240, 162, 58, 1]);
+    expect(trayIconSpec('recording', 'linux').color).toEqual([188, 173, 255, 1]);
   });
 });

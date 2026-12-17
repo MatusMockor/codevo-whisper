@@ -1,32 +1,19 @@
+import { inWave } from '../../shared/vesper-mark';
+
 export type Rgba = readonly [number, number, number, number];
 
 export type MarkSpec = { color: Rgba; rotationDeg: number; badge: boolean };
 
-const CENTER = 44;
-const VIEW_MIN = 17;
-const VIEW_SIZE = 54;
-const INNER_RADIUS = 14;
-const OUTER_RADIUS = 26;
-const DOT_RADIUS = 3.2;
-const SECTOR_STARTS = [-90, 90] as const;
-const SECTOR_SPAN = 120;
-const BADGE = Object.freeze({ x: 63, y: 25, radius: 7.5, gap: 3 });
+const CENTER = 15;
+const VIEW_SIZE = 30;
+const BADGE = Object.freeze({ x: 25, y: 5, radius: 4, gap: 1.5 });
 const SAMPLES = 4;
 
-function inSector(angle: number, start: number): boolean {
-  return (((angle - start) % 360) + 360) % 360 <= SECTOR_SPAN;
-}
-
 function inMark(x: number, y: number, rotationDeg: number): boolean {
-  const radius = Math.hypot(x - CENTER, y - CENTER);
-  if (radius <= DOT_RADIUS) {
-    return true;
-  }
-  if (radius < INNER_RADIUS || radius > OUTER_RADIUS) {
-    return false;
-  }
-  const angle = (Math.atan2(y - CENTER, x - CENTER) * 180) / Math.PI - rotationDeg;
-  return SECTOR_STARTS.some((start) => inSector(angle, start));
+  const angle = rotationDeg * Math.PI / 180;
+  const dx = x - CENTER;
+  const dy = y - CENTER;
+  return inWave(CENTER + dx * Math.cos(angle) + dy * Math.sin(angle), CENTER + dy * Math.cos(angle) - dx * Math.sin(angle));
 }
 
 function badgeDistance(x: number, y: number): number {
@@ -47,8 +34,8 @@ function coverage(column: number, row: number, size: number, spec: MarkSpec): nu
   let hits = 0;
   for (let sy = 0; sy < SAMPLES; sy += 1) {
     for (let sx = 0; sx < SAMPLES; sx += 1) {
-      const x = VIEW_MIN + ((column + (sx + 0.5) / SAMPLES) * VIEW_SIZE) / size;
-      const y = VIEW_MIN + ((row + (sy + 0.5) / SAMPLES) * VIEW_SIZE) / size;
+      const x = ((column + (sx + 0.5) / SAMPLES) * VIEW_SIZE) / size;
+      const y = ((row + (sy + 0.5) / SAMPLES) * VIEW_SIZE) / size;
       hits += shapeAt(x, y, spec) ? 1 : 0;
     }
   }

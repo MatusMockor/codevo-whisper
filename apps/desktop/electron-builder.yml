@@ -1,5 +1,4 @@
 appId: app.codevo.whisper
-productName: Codevo Whisper
 copyright: Copyright © 2026 codevo s.r.o.
 artifactName: codevo-whisper-${version}-${arch}-${os}.${ext}
 directories:
@@ -51,13 +50,14 @@ mac:
     - /Contents/Resources/bin/
   notarize: false
   extendInfo:
-    NSMicrophoneUsageDescription: Codevo Whisper potrebuje mikrofón na diktovanie. Mikrofón je zapnutý iba počas diktovania.
-    NSAudioCaptureUsageDescription: Codevo Whisper nahráva zvuk systému iba počas stretnutia, ktoré sami spustíte. Nahrávka ostáva na tomto počítači.
+    NSMicrophoneUsageDescription: Vesper potrebuje mikrofón na diktovanie. Mikrofón je zapnutý iba počas diktovania.
+    NSAudioCaptureUsageDescription: Vesper nahráva zvuk systému iba počas stretnutia, ktoré sami spustíte. Nahrávka ostáva na tomto počítači.
     ElectronSquirrelPreventDowngrades: true
 dmg:
   sign: true
   writeUpdateInfo: false
 linux:
+  icon: build/icon.png
   executableName: codevo-whisper
   category: Utility
   maintainer: codevo s.r.o.

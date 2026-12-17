@@ -40,7 +40,6 @@ export type DictationSessionDeps = {
   insertion: Pick<InsertionService, 'insert'>;
   lastTranscript: LastTranscript;
   helper: Pick<InputHelper, 'frontmost' | 'focusedElement' | 'beginRecordingAudio' | 'captureTarget' | 'releaseTarget' | 'targetContext'>;
-  appIcon?: (path: string) => Promise<string | null>;
   settings: Pick<SettingsStore, 'get'>;
   overlay: SessionOverlay;
   abandon(session: DictationSession): void;
@@ -69,7 +68,7 @@ type Presentation =
   | { kind: 'show'; state: TransientState }
   | { kind: 'flash'; state: TerminalState };
 
-type ShownTarget = { name: string; icon?: string; lock: { captureId: string; locked: boolean } | null };
+type ShownTarget = { name: string; lock: { captureId: string; locked: boolean } | null };
 
 type ProcessingNotice = Extract<OverlayState, { kind: 'processing' }>['notice'];
 
@@ -288,21 +287,7 @@ export class DictationSession {
     const lockable = capture !== null && target !== null && target.name !== '' && isSameTarget(capture.target, target);
     if (!lockable) this.releaseCapture();
     if (target === null || target.name === '') return;
-    const shown: ShownTarget = { name: target.name, lock: lockable ? { captureId: capture.captureId, locked: false } : null };
-    this.shownTarget = shown;
-    this.refreshRecording();
-    const iconPath = lockable ? capture.iconPath : null;
-    if (iconPath === null || this.deps.appIcon === undefined) return;
-    const icon = await this.deps.appIcon(iconPath).catch((error: unknown) => {
-      this.deps.logger.error('The target app icon could not be read', error);
-      return null;
-    });
-    if (icon === null) return;
-    shown.icon = icon;
-    this.refreshRecording();
-  }
-
-  private refreshRecording(): void {
+    this.shownTarget = { name: target.name, lock: lockable ? { captureId: capture.captureId, locked: false } : null };
     if (this.phase === 'recording') this.showRecording();
   }
 
@@ -614,9 +599,8 @@ export class DictationSession {
 
   private overlayTarget(): OverlayTarget | null {
     if (this.shownTarget === null) return null;
-    const { name, icon, lock } = this.shownTarget;
-    const view: OverlayTarget = { name, lock: lock === null ? 'unavailable' : lock.locked ? 'locked' : 'unlocked' };
-    return icon === undefined ? view : { ...view, icon };
+    const { name, lock } = this.shownTarget;
+    return { name, lock: lock === null ? 'unavailable' : lock.locked ? 'locked' : 'unlocked' };
   }
 
   private showProcessing(): void {

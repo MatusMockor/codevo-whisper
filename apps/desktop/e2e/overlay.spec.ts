@@ -42,7 +42,7 @@ function panelFlags(): Promise<PanelFlags> {
   return app.evaluate(({ BrowserWindow }, pagePath) => {
     const windows = BrowserWindow.getAllWindows();
     const panel = windows.find((window) => window.webContents.getURL().endsWith(pagePath));
-    const mainWindow = windows.find((window) => window.getTitle() === 'Codevo Whisper');
+    const mainWindow = windows.find((window) => window.getTitle() === 'Vesper');
     return {
       focusable: panel?.isFocusable() ?? true,
       visible: panel?.isVisible() ?? false,
@@ -63,7 +63,7 @@ test('overlay window preserves platform presentation and shows the injected reco
   await expect(pill).toBeVisible();
   await expect(pill).toContainText('0:04');
   await expect(pill.locator('.chip')).toHaveText('AUTO');
-  await expect.poll(panelFlags).toMatchObject({ focusable: REDUCED, visible: true, alwaysOnTop: MAC, allWorkspaces: MAC });
+  await expect.poll(panelFlags).toMatchObject({ focusable: REDUCED, visible: true, alwaysOnTop: !REDUCED, allWorkspaces: MAC });
   if (!REDUCED) expect((await panelFlags()).focused).toBe(false);
   await expect(overlay.getByRole('button', { name: 'Zrušiť diktovanie (Esc)' })).toHaveCount(REDUCED ? 0 : 1);
   await inject({ kind: 'processing' });
@@ -73,6 +73,28 @@ test('overlay window preserves platform presentation and shows the injected reco
 
   await inject({ kind: 'hidden' });
   await expect.poll(async () => (await panelFlags()).visible).toBe(false);
+});
+
+test('keeps the waveform, time and controls visible with a long target in both themes', async () => {
+  const name = 'T3 Code (Nightly) – a very long project name';
+  await inject({ kind: 'recording', elapsedMs: 599000, level: 0.6, languageChip: 'SK +2', polish: true, target: { name, lock: 'locked' } });
+  const overlay = await overlayPage();
+  const bar = overlay.locator('.ov-bar');
+  await expect(bar.locator('.ov-target-name')).toHaveText(name);
+  await expect(bar.locator('.ov-time')).toHaveText('9:59');
+  if (!REDUCED) {
+    await expect(bar.getByRole('button', { name: 'AI úprava zapnutá' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(bar.getByRole('button', { name: 'Zrušiť diktovanie (Esc)' })).toBeInViewport();
+  }
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await overlay.emulateMedia({ colorScheme });
+    await main.emulateMedia({ colorScheme });
+    const accent = await main.locator('.rail-logo svg').evaluate((element) => getComputedStyle(element).color);
+    await expect(bar.locator('.wave i').first()).toHaveCSS('background-color', accent);
+    await expect(bar.locator('> svg')).toHaveCSS('color', accent);
+    expect(await bar.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect(await bar.locator('.ov-target-name').evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  }
 });
 
 test('the target chip is the single lock control and stays inert when the target cannot be locked', async () => {

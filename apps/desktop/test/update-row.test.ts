@@ -35,7 +35,7 @@ describe('updateRowView', () => {
 
   it('asks for a manual restart when the install stalls', () => {
     expect(view({ kind: 'stalled', version: '1.2.0' })).toEqual({
-      description: 'Inštalácia verzie 1.2.0 sa nedokončila. Ukončite Codevo Whisper a spustite ho znova.',
+      description: 'Inštalácia verzie 1.2.0 sa nedokončila. Ukončite Vesper a spustite ho znova.',
       actions: [],
     });
   });

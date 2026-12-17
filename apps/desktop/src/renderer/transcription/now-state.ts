@@ -34,9 +34,9 @@ function noModelDetail(facts: EngineFacts): string {
 
 function repairDetail(order: readonly EngineId[]): string {
   if (order.length > 1) {
-    return 'Kým server znova nespárujete, Codevo Whisper naň neposiela zvuk a z bezpečnostných dôvodov neprejde ani na zálohu.';
+    return 'Kým server znova nespárujete, Vesper naň neposiela zvuk a z bezpečnostných dôvodov neprejde ani na zálohu.';
   }
-  return 'Kým server znova nespárujete, Codevo Whisper naň neposiela zvuk.';
+  return 'Kým server znova nespárujete, Vesper naň neposiela zvuk.';
 }
 
 function notPaired(order: readonly EngineId[], facts: EngineFacts): Explanation {

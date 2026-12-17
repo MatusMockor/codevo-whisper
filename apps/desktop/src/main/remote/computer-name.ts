@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 const MAX_CHARS = 64;
-const FALLBACK = 'Codevo Whisper';
+const FALLBACK = 'Vesper';
 
 export function sanitizeDeviceName(text: string): string {
   const cleaned = text.replace(/\p{Cc}+/gu, ' ').replace(/\s+/g, ' ').trim();

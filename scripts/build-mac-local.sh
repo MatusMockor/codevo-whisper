@@ -7,15 +7,15 @@ identity="${CODESIGN_IDENTITY:-Developer ID Application: codevo s.r.o. (U574W69T
 source "$root/scripts/release/mac-app-path.sh"
 built_app="$(mac_app_path "$root/apps/desktop/release" "$arch")"
 desktop="$root/apps/desktop"
-installed_app="$HOME/Applications/Codevo Whisper.app"
+installed_app="$HOME/Applications/Vesper.app"
 
 if ! security find-identity -v -p codesigning | grep -qF "\"$identity\""; then
   echo "signing identity not found in the keychain: $identity" >&2
   exit 1
 fi
 
-if pgrep -f "$installed_app/Contents/MacOS/" >/dev/null; then
-  echo "quit Codevo Whisper before installing a new build" >&2
+if pgrep -f "$HOME/Applications/(Vesper|Codevo Whisper).app/Contents/MacOS/" >/dev/null; then
+  echo "quit Vesper before installing a new build" >&2
   exit 1
 fi
 
@@ -33,12 +33,12 @@ node "$root/scripts/release/verify-fuses.ts" "$built_app" "$desktop/electron-bui
 mkdir -p "$HOME/Applications"
 staging="$(mktemp -d "$HOME/Applications/.codevo-whisper-install.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT
-ditto "$built_app" "$staging/Codevo Whisper.app"
-"$root/scripts/release/verify-signature.sh" "$staging/Codevo Whisper.app" "$arch"
+ditto "$built_app" "$staging/Vesper.app"
+"$root/scripts/release/verify-signature.sh" "$staging/Vesper.app" "$arch"
 
 previous="$staging/previous.app"
 if [ -d "$installed_app" ]; then
   mv "$installed_app" "$previous"
 fi
-mv "$staging/Codevo Whisper.app" "$installed_app"
+mv "$staging/Vesper.app" "$installed_app"
 echo "installed $installed_app"

@@ -50,7 +50,7 @@ export function Onboarding({ settings }: { settings: Settings }) {
       <header className="ob-top">
         <span className="brand">
           <Logo />
-          Codevo Whisper
+          Vesper
         </span>
         <OnboardingStepper steps={steps} current={step} />
       </header>
