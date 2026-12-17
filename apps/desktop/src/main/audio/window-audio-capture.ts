@@ -26,6 +26,7 @@ function recordingBytes(maxRecordingMs: number): number {
 export class WindowAudioCapture implements AudioCapture {
   private mode: Mode = 'idle';
   private blocks = 0;
+  private cachedDevices: AudioDevice[] | null = null;
   private readonly recording: PcmRecording;
   private queue: Promise<unknown> = Promise.resolve();
   private readonly inFlight = new Set<Promise<unknown>>();
@@ -56,12 +57,16 @@ export class WindowAudioCapture implements AudioCapture {
       this.levels.emit(rms);
     });
     host.onDevices((raw) => {
-      this.devices.emit(toAudioDevices(raw));
+      const devices = toAudioDevices(raw);
+      this.cachedDevices = devices;
+      this.devices.emit(devices);
     });
   }
 
   async listDevices(): Promise<AudioDevice[]> {
-    return toAudioDevices(parseDeviceList(await this.track(this.host.request({ type: 'list-devices' }))));
+    const devices = toAudioDevices(parseDeviceList(await this.track(this.host.request({ type: 'list-devices' }))));
+    this.cachedDevices = devices;
+    return devices;
   }
 
   isBusy(): boolean {
@@ -183,13 +188,27 @@ export class WindowAudioCapture implements AudioCapture {
     this.mode = 'idle';
   }
 
+  private async resolveChosen(chosen: readonly MicrophoneSetting[]): Promise<ReturnType<typeof resolveDevice>> {
+    if (chosen.length === 0) {
+      return { device: null, fallback: false };
+    }
+    if (this.cachedDevices !== null) {
+      const cached = resolveDevice(this.cachedDevices, chosen);
+      if (cached.device !== null) {
+        return cached;
+      }
+    }
+    return resolveDevice(await this.listDevices(), chosen);
+  }
+
   private async open(chosen: readonly MicrophoneSetting[], mode: CaptureMode): Promise<CaptureStart> {
-    const { device, fallback } = resolveDevice(await this.listDevices(), chosen);
+    const { device, fallback } = await this.resolveChosen(chosen);
     this.mode = mode;
     try {
       const started = parseStartResult(await this.host.request({ type: 'start', deviceId: device?.deviceId ?? null, mode }));
       return { fallback: fallback || started.fallback, deviceLabel: started.label };
     } catch (error) {
+      this.cachedDevices = null;
       await this.closeStream();
       this.mode = 'idle';
       throw error;
@@ -201,6 +220,7 @@ export class WindowAudioCapture implements AudioCapture {
       await this.host.request({ type: 'stop' });
     } catch (error) {
       this.logger.error('The capture window did not release the microphone, discarding it', error);
+      this.cachedDevices = null;
       this.host.discard();
     }
   }

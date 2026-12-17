@@ -16,8 +16,10 @@ type SharedAudioPool = {
 };
 
 let sharedPool: SharedAudioPool | null = null;
+let pendingRelease: Promise<void> = Promise.resolve();
 
 async function acquireSharedContext(): Promise<AudioContext> {
+  await pendingRelease;
   if (sharedPool === null || sharedPool.context.state === 'closed') {
     const context = new AudioContext(SINKLESS_CONTEXT);
     const loaded = context.audioWorklet.addModule(workletUrl).catch((error: unknown) => {
@@ -140,7 +142,7 @@ export class MicrophoneSession {
       this.source.disconnect();
       this.node.disconnect();
       stopTracks(this.stream);
-      await releaseSharedContext(this.context);
+      pendingRelease = releaseSharedContext(this.context);
     }
   }
 

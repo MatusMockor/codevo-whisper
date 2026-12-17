@@ -1,5 +1,5 @@
 import type { Settings } from '../../shared/settings';
-import { LockedTargetLostError, type AppTarget, type InputHelper, type RefocusResult } from '../helper/input-helper';
+import { LockedTargetLostError, type AppTarget, type FocusedElement, type InputHelper, type RefocusResult } from '../helper/input-helper';
 import { consoleLogger, type Logger } from '../logging/logger';
 import type { SettingsStore } from '../settings/settings-store';
 import { writeClipboardOrRestore } from './guarded-clipboard';
@@ -80,10 +80,15 @@ export class InsertionService {
   private async insertAutomatic(text: string, target: AppTarget | null, output: OutputSettings, captureId?: string): Promise<InsertionOutcome> {
     const checked = await this.checkedDelivery(text, target, output, 'automatic', captureId);
     if (checked !== null) return checked;
-    if (!isSameTarget(target, await this.helper.frontmost())) {
+    const [current, secure, element] = await Promise.all([
+      this.helper.frontmost(),
+      this.helper.secureInput(),
+      this.helper.focusedElement(),
+    ]);
+    if (!isSameTarget(target, current)) {
       return 'blocked-focus-changed';
     }
-    return this.deliver(text, target, output, captureId);
+    return this.deliverChecked(text, target, output, secure, element, captureId);
   }
 
   private async insertLocked(text: string, target: AppTarget | null, output: OutputSettings, lock: string): Promise<InsertionOutcome> {
@@ -126,8 +131,12 @@ export class InsertionService {
     }
     const checked = await this.checkedDelivery(text, null, output, 'replay');
     if (checked !== null) return checked;
-    const target = output.autoSubmit === 'off' ? null : await this.helper.frontmost();
-    return this.deliver(text, target, output);
+    const [target, secure, element] = await Promise.all([
+      output.autoSubmit === 'off' ? Promise.resolve(null) : this.helper.frontmost(),
+      this.helper.secureInput(),
+      this.helper.focusedElement(),
+    ]);
+    return this.deliverChecked(text, target, output, secure, element);
   }
 
   private async checkedDelivery(text: string, expected: AppTarget | null, output: OutputSettings, intent: 'automatic' | 'replay', captureId?: string): Promise<InsertionOutcome | null> {
@@ -158,11 +167,17 @@ export class InsertionService {
     return 'copied';
   }
 
-  private async deliver(text: string, target: AppTarget | null, output: OutputSettings, captureId?: string): Promise<InsertionOutcome> {
-    if (await this.helper.secureInput()) {
+  private async deliverChecked(
+    text: string,
+    target: AppTarget | null,
+    output: OutputSettings,
+    secure: boolean,
+    element: FocusedElement,
+    captureId?: string,
+  ): Promise<InsertionOutcome> {
+    if (secure) {
       return 'blocked-secure-input';
     }
-    const element = await this.helper.focusedElement();
     if (element.editable === false) {
       return this.copy(text, 'copied-no-text-field');
     }
@@ -219,11 +234,15 @@ export class InsertionService {
 
   private async submitAfterDelivery(delivered: 'typed' | 'pasted', target: AppTarget | null, output: OutputSettings, captureId?: string): Promise<InsertionOutcome> {
     if (output.autoSubmit === 'off') return delivered;
+    if (target === null) return 'delivered-submit-blocked';
     try {
-      if (target === null || !isSameTarget(target, await this.helper.frontmost())) return 'delivered-submit-blocked';
-      if (await this.helper.secureInput()) return 'delivered-submit-blocked';
-      if ((await this.helper.focusedElement()).editable !== true) return 'delivered-submit-blocked';
-      const flags = await this.helper.modifierFlags();
+      const [before, secure, element, flags] = await Promise.all([
+        this.helper.frontmost(),
+        this.helper.secureInput(),
+        this.helper.focusedElement(),
+        this.helper.modifierFlags(),
+      ]);
+      if (!isSameTarget(target, before) || secure || element.editable !== true) return 'delivered-submit-blocked';
       if (flags.control || flags.command || flags.option || flags.shift) return 'delivered-submit-blocked';
       if (!isSameTarget(target, await this.helper.frontmost())) return 'delivered-submit-blocked';
       await this.helper.submit(output.autoSubmit, captureId);

@@ -1,7 +1,7 @@
 export const PCM_SAMPLE_RATE = 16_000;
 export const PCM_BYTES_PER_SAMPLE = 2;
 export const PCM_BYTES_PER_SECOND = PCM_SAMPLE_RATE * PCM_BYTES_PER_SAMPLE;
-export const PCM_FRAME_MS = 100;
+export const PCM_FRAME_MS = 40;
 export const LEVEL_INTERVAL_MS = 50;
 
 const LITTLE_ENDIAN = new Uint16Array(new Uint8Array([1, 0]).buffer)[0] === 1;

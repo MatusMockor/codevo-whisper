@@ -617,6 +617,26 @@ describe('SessionCoordinator', () => {
     expect(harness.helper.outputMuted).toBe(false);
     expect(harness.helper.audioTrace).toEqual(['start:default:50', 'mute', 'restore:false', 'stop:default:50']);
   });
+  it('starts transcription and inserts while audio feedback teardown is still finishing', async () => {
+    const harness = await prepared({ settings: { muteWhileRecording: true, audioFeedback: true } });
+    const releaseAudio = Promise.withResolvers<void>();
+    const begin = harness.helper.beginRecordingAudio.bind(harness.helper);
+    harness.helper.beginRecordingAudio = async (settings) => {
+      const lease = await begin(settings);
+      return {
+        finish: async (options) => {
+          await releaseAudio.promise;
+          await lease.finish(options);
+        },
+      };
+    };
+    await dictate(harness, 7);
+    await expect.poll(() => harness.helper.pasted, { timeout: 5000 }).toEqual(['7:32000']);
+    expect(harness.coordinator.isBusy()).toBe(true);
+    releaseAudio.resolve();
+    await expect.poll(() => harness.coordinator.isBusy()).toBe(false);
+    expect(harness.helper.audioTrace).toEqual(['start:default:50', 'mute', 'restore:false', 'stop:default:50']);
+  });
   it('preserves recorded PCM and reports restoration failure', async () => {
     const pcmFile = join(scratch, 'worker.pcm');
     vi.stubEnv('CW_WORKER_PCM_FILE', pcmFile);

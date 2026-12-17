@@ -18,19 +18,19 @@ function pushBlocks(framer: PcmFramer, totalSamples: number, value: number): voi
 }
 
 describe('PcmFramer', () => {
-  it('emits 100 ms frames of 16 kHz PCM16 from 48 kHz render quanta', () => {
+  it('emits 40 ms frames of 16 kHz PCM16 from 48 kHz render quanta', () => {
     const { framer, frames } = collect(48_000, true);
 
     pushBlocks(framer, 48_000, 0.25);
 
-    expect(frames).toHaveLength(10);
-    expect(frames.every((frame) => frame.byteLength === 3200)).toBe(true);
+    expect(frames).toHaveLength(25);
+    expect(frames.every((frame) => frame.byteLength === 1280)).toBe(true);
   });
 
   it('flushes the partial frame on demand', () => {
     const { framer, frames } = collect(48_000, true);
 
-    pushBlocks(framer, 4800 + 960, 0.25);
+    pushBlocks(framer, 1920 + 960, 0.25);
     const rest = framer.flush();
 
     expect(frames).toHaveLength(1);

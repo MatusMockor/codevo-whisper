@@ -132,4 +132,18 @@ describe('WindowAudioCapture', () => {
 
     await expect(audio.start(SYSTEM_DEFAULT)).resolves.toEqual({ fallback: false, deviceLabel: 'MacBook Pro Microphone' });
   });
+
+  it('skips list-devices for system default and caches devices across explicit starts', async () => {
+    const { host, capture: audio } = capture(1000);
+
+    await audio.start(SYSTEM_DEFAULT);
+    await audio.stop();
+    expect(host.requests.filter((request) => request.type === 'list-devices')).toHaveLength(0);
+
+    await audio.start([{ deviceId: 'built-in-id', label: 'MacBook Pro Microphone' }]);
+    await audio.stop();
+    await audio.start([{ deviceId: 'built-in-id', label: 'MacBook Pro Microphone' }]);
+    await audio.stop();
+    expect(host.requests.filter((request) => request.type === 'list-devices')).toHaveLength(1);
+  });
 });

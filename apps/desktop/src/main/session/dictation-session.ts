@@ -108,6 +108,7 @@ export class DictationSession {
   private restoreError: ErrorState | null = null;
   private microphoneOpened = false;
   private closing: Promise<Uint8Array> | null = null;
+  private capturedAudio: Promise<Uint8Array> | null = null;
   private intent: TerminalIntent | null = null;
   private cleanupDone = false;
   private flashed: TerminalState | null = null;
@@ -181,12 +182,18 @@ export class DictationSession {
     this.transcriptSettings = Object.freeze({ ...this.transcriptSettings, languages: this.spoken });
     this.notice = reason === 'max-duration' ? 'limit-reached' : undefined;
     this.showProcessing();
-    const pcm = await this.stopCapture();
+    const cleanup = this.stopCapture();
+    const pcm = await (this.capturedAudio ?? cleanup);
     if (!(await this.opened)) {
+      await cleanup;
       await this.chooseTerminal({ kind: 'abandoned', state: errorState(MESSAGES.microphone) });
       return;
     }
-    await this.transcribeRecording(pcm);
+    try {
+      await this.transcribeRecording(pcm);
+    } finally {
+      await cleanup;
+    }
   }
 
   private async transcribeRecording(pcm: Uint8Array): Promise<void> {
@@ -397,21 +404,27 @@ export class DictationSession {
   }
 
   private stopCapture(): Promise<Uint8Array> {
-    return this.closing ??= this.deps.captureLane
-      .run(async () => {
-        let pcm: Uint8Array = new Uint8Array(0);
-        try {
-          if (this.microphoneOpened) pcm = await this.deps.capture.stop();
-        } catch (error) {
-          this.deps.logger.error('The recording could not be stopped', error);
-        } finally {
-          this.unsubscribeFrames();
-          await this.finishAudio(this.microphoneOpened && this.intent?.kind !== 'shutdown');
-        }
-        this.cleanupDone = true;
-        this.present();
-        return pcm;
-      });
+    if (this.closing !== null) {
+      return this.closing;
+    }
+    const captured = Promise.withResolvers<Uint8Array>();
+    this.capturedAudio = captured.promise;
+    this.closing = this.deps.captureLane.run(async () => {
+      let pcm: Uint8Array = new Uint8Array(0);
+      try {
+        if (this.microphoneOpened) pcm = await this.deps.capture.stop();
+      } catch (error) {
+        this.deps.logger.error('The recording could not be stopped', error);
+      } finally {
+        this.unsubscribeFrames();
+        captured.resolve(pcm);
+        await this.finishAudio(this.microphoneOpened && this.intent?.kind !== 'shutdown');
+      }
+      this.cleanupDone = true;
+      this.present();
+      return pcm;
+    });
+    return this.closing;
   }
 
   private async finishAudio(playStop: boolean): Promise<void> {

@@ -3,7 +3,7 @@ import type { InputHelper } from '../helper/input-helper';
 export type Sleep = (ms: number) => Promise<void>;
 
 const RELEASE_TIMEOUT_MS = 1000;
-const POLL_INTERVAL_MS = 50;
+const POLL_INTERVAL_MS = 20;
 
 export async function waitForShortcutRelease(helper: Pick<InputHelper, 'modifierFlags'>, sleep: Sleep): Promise<boolean> {
   for (let waited = 0; ; waited += POLL_INTERVAL_MS) {
