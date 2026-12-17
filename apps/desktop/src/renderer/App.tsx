@@ -1,23 +1,25 @@
-import { useCallback, useEffect, useState, type Ref } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type Ref } from 'react';
 import { panelId, Rail, tabId } from './components/Rail';
-import { HistoryPanel } from './components/HistoryPanel';
 import { railBadges } from './home/readiness';
 import { useDictation, type Dictation } from './home/use-dictation';
 import { isPageOnly, pageDefinition, pageFromHash, type NavTarget, type PageId } from './navigation';
 import { Home } from './pages/Home';
-import { Meetings } from './pages/Meetings';
-import { Onboarding } from './pages/Onboarding';
-import { Privacy } from './pages/Privacy';
-import { Settings } from './pages/Settings';
-import { Transcription } from './pages/Transcription';
 import { useHeadingFocus } from './components/use-heading-focus';
 import { useSectionFocusRequests } from './components/use-section-focus';
-import { CommandPalette, type PaletteRequest } from './palette/CommandPalette';
+import type { PaletteRequest } from './palette/CommandPalette';
 import { paletteEntries, type PaletteEntry } from './palette/palette-entries';
 import { usePaletteShortcut } from './palette/use-palette-shortcut';
 import { settingsGroups } from './settings/settings-catalog';
 import { SETTINGS_PLATFORM } from './settings/settings-platform';
 import { useSettings } from './settings/use-settings';
+
+const HistoryPanel = lazy(() => import('./components/HistoryPanel').then((m) => ({ default: m.HistoryPanel })));
+const Meetings = lazy(() => import('./pages/Meetings').then((m) => ({ default: m.Meetings })));
+const Onboarding = lazy(() => import('./pages/Onboarding').then((m) => ({ default: m.Onboarding })));
+const Privacy = lazy(() => import('./pages/Privacy').then((m) => ({ default: m.Privacy })));
+const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
+const Transcription = lazy(() => import('./pages/Transcription').then((m) => ({ default: m.Transcription })));
+const CommandPalette = lazy(() => import('./palette/CommandPalette').then((m) => ({ default: m.CommandPalette })));
 
 const INSET_TITLE_BAR = navigator.userAgent.includes('Mac');
 
@@ -92,11 +94,17 @@ function Shell() {
         <main className="main">
           <section key={target.page} className="panel" role="tabpanel" id={panelId(target.page)} aria-labelledby={tabId(target.page)}>
             <PageHead page={target.page} heading={heading} />
-            <PageContent target={target} dictation={dictation} onNavigate={navigate} onOpenPalette={openPalette} />
+            <Suspense fallback={null}>
+              <PageContent target={target} dictation={dictation} onNavigate={navigate} onOpenPalette={openPalette} />
+            </Suspense>
           </section>
         </main>
       </div>
-      <CommandPalette request={palette} entries={PALETTE_ENTRIES} onClose={() => setPalette(null)} onRun={runEntry} />
+      {palette !== null && (
+        <Suspense fallback={null}>
+          <CommandPalette request={palette} entries={PALETTE_ENTRIES} onClose={() => setPalette(null)} onRun={runEntry} />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -107,7 +115,11 @@ export function App() {
     return null;
   }
   if (settings.kind === 'ready' && !settings.value.onboardingDone) {
-    return <Onboarding settings={settings.value} />;
+    return (
+      <Suspense fallback={null}>
+        <Onboarding settings={settings.value} />
+      </Suspense>
+    );
   }
   return <Shell />;
 }

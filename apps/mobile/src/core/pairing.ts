@@ -29,7 +29,13 @@ export function serializePairing(pairing: Pairing): string {
   });
 }
 
+let cachedPairingText: string | null = null;
+let cachedPairing: Pairing | null = null;
+
 export function parsePairing(text: string): Pairing {
+  if (text === cachedPairingText && cachedPairing !== null) {
+    return cachedPairing;
+  }
   const value: unknown = JSON.parse(text);
   if (
     typeof value !== 'object' ||
@@ -53,12 +59,15 @@ export function parsePairing(text: string): Pairing {
   if (privateKey.length !== 32 || serverPublicKey.length !== 32 || !['ws:', 'wss:'].includes(new URL(value.endpoint).protocol)) {
     throw new Error('Invalid protected pairing');
   }
-  return {
+  const pairing: Pairing = {
     deviceKey: { privateKey, publicKey: publicKeyOf(privateKey) },
     serverPublicKey,
     endpoint: value.endpoint,
     deviceId: value.deviceId,
   };
+  cachedPairingText = text;
+  cachedPairing = pairing;
+  return pairing;
 }
 
 export async function pairDevice(args: {

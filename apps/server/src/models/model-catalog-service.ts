@@ -25,7 +25,9 @@ export class ModelCatalogService implements DeviceModelCatalog {
       return 'forbidden';
     }
     const outcome = await this.deps.stt.run(operation, id);
-    await this.deps.capabilities.refresh();
+    if (outcome === 'installed' || outcome === 'removed') {
+      await this.deps.capabilities.refresh();
+    }
     return outcome;
   }
 

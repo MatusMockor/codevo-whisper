@@ -145,13 +145,15 @@ export class SessionHandler {
       this.channel.send({ type: 'error', code: 'languages_unavailable', message: 'languages_unavailable', sessionId: message.sessionId });
       return;
     }
+    const model = message.model ?? null;
     const dictation = new Dictation({
       sessionId: message.sessionId,
       deviceId: this.deviceId,
       language: message.language,
       languages: message.languages ?? null,
       vocabulary: message.vocabulary ?? [],
-      model: message.model ?? null,
+      model,
+      modelResident: model !== null && this.deps.capabilities.isDefaultModel?.(model) === true,
       partials: message.partials === true,
       dispatcher: this.deps.dispatcher,
       preparation: this.deps.preparation,

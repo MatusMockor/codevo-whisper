@@ -6,11 +6,15 @@ import type { RoutingModels } from './routing-models';
 export class PartialDecisionExecutor implements DecisionExecutor {
   constructor(private readonly models: RoutingModels) {}
 
-  unsure({ pcm, language, signal }: RoutedSegment): Promise<RoutedTranscript> {
-    return recoverUnlessAborted(this.models.verbatim(pcm, 'verbatim-unsure', signal), signal, () => this.models.conditioned(pcm, language, 'conditioned', signal));
+  unsure({ pcm, language, signal, vocabulary }: RoutedSegment): Promise<RoutedTranscript> {
+    return recoverUnlessAborted(this.models.verbatim(pcm, 'verbatim-unsure', signal, vocabulary), signal, () =>
+      this.models.conditioned(pcm, language, 'conditioned', signal, vocabulary),
+    );
   }
 
-  confident({ pcm, language, signal }: RoutedSegment): Promise<RoutedTranscript> {
-    return recoverUnlessAborted(this.models.conditioned(pcm, language, 'conditioned', signal), signal, (error) => this.models.verbatimFallback(pcm, signal, error));
+  confident({ pcm, language, signal, vocabulary }: RoutedSegment): Promise<RoutedTranscript> {
+    return recoverUnlessAborted(this.models.conditioned(pcm, language, 'conditioned', signal, vocabulary), signal, (error) =>
+      this.models.verbatimFallback(pcm, signal, error, vocabulary),
+    );
   }
 }

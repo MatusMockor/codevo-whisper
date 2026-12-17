@@ -25,6 +25,9 @@ export function useTurnPlayer(meetingId: string): TurnPlayer {
     if (current === null) return;
     current.onended = null;
     current.stop();
+    if (context.current?.state === 'running') {
+      void context.current.suspend().catch(() => undefined);
+    }
   }
 
   useEffect(
@@ -42,6 +45,9 @@ export function useTurnPlayer(meetingId: string): TurnPlayer {
     if (wanted.current !== key) return;
     if (data.length === 0) throw new Error('The turn has no recorded audio');
     context.current ??= new AudioContext();
+    if (context.current.state === 'suspended') {
+      await context.current.resume();
+    }
     const buffer = context.current.createBuffer(1, data.length, PCM_SAMPLE_RATE);
     buffer.copyToChannel(data, 0);
     const node = context.current.createBufferSource();
@@ -51,6 +57,9 @@ export function useTurnPlayer(meetingId: string): TurnPlayer {
       source.current = null;
       wanted.current = null;
       setPlaying(null);
+      if (context.current?.state === 'running') {
+        void context.current.suspend().catch(() => undefined);
+      }
     };
     source.current = node;
     node.start();

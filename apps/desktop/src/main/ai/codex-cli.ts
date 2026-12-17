@@ -41,10 +41,26 @@ async function searchDirs(env: NodeJS.ProcessEnv): Promise<string[]> {
   return [...(env['PATH'] ?? '').split(delimiter).filter((dir) => dir !== ''), ...userDirs, '/usr/local/bin', '/opt/homebrew/bin'];
 }
 
+const codexPathCache = new Map<string, string>();
+
 export async function findCodex(env: NodeJS.ProcessEnv = process.env): Promise<string | null> {
+  const key = `${env['HOME'] ?? ''}\0${env['PATH'] ?? ''}`;
+  const cached = codexPathCache.get(key);
+  if (cached !== undefined) {
+    if (await isExecutable(cached)) {
+      return cached;
+    }
+    codexPathCache.delete(key);
+  }
   for (const dir of await searchDirs(env)) {
     const file = join(dir, 'codex');
-    if (await isExecutable(file)) return file;
+    if (await isExecutable(file)) {
+      if (codexPathCache.size >= 16) {
+        codexPathCache.clear();
+      }
+      codexPathCache.set(key, file);
+      return file;
+    }
   }
   return null;
 }

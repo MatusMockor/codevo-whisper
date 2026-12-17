@@ -181,7 +181,19 @@ describe('RoutedTranscriber on resident workers', () => {
     expect(pidOf(await rig.verbatim.transcribe({ pcm: pcm(1), language: 'auto' }))).not.toBe(verbatimPid);
   });
 
-  it('propagates an abort to language ID and starts no transcription', async () => {
+  it('propagates an abort to language ID and starts no transcription on partials', async () => {
+    await startWith(rig.identifier, { ...CONFIDENT_SK, FAKE_WORKER_DELAY_MS: '5000' });
+    const controller = new AbortController();
+    const reason = new DOMException('segment cancelled during language ID', 'AbortError');
+    setTimeout(() => controller.abort(reason), 100);
+
+    await expect(rig.routed.transcribe({ pcm: pcm(TWO_SECONDS), selection: SK_CS, kind: 'partial', signal: controller.signal })).rejects.toBe(reason);
+
+    expect(rig.conditioned.ready()).toBe(false);
+    expect(rig.verbatim.ready()).toBe(false);
+  });
+
+  it('propagates an abort during final language ID without starting conditioned transcription', async () => {
     await startWith(rig.identifier, { ...CONFIDENT_SK, FAKE_WORKER_DELAY_MS: '5000' });
     const controller = new AbortController();
     const reason = new DOMException('segment cancelled during language ID', 'AbortError');
@@ -190,7 +202,6 @@ describe('RoutedTranscriber on resident workers', () => {
     await expect(rig.routed.transcribe({ pcm: pcm(TWO_SECONDS), selection: SK_CS, kind: 'final', signal: controller.signal })).rejects.toBe(reason);
 
     expect(rig.conditioned.ready()).toBe(false);
-    expect(rig.verbatim.ready()).toBe(false);
   });
 
 });

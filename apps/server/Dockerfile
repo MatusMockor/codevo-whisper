@@ -3,11 +3,15 @@ WORKDIR /repo
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY patches ./patches
+COPY packages/protocol/package.json ./packages/protocol/package.json
+COPY packages/audio/package.json ./packages/audio/package.json
+COPY apps/server/package.json ./apps/server/package.json
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --filter "@codevo-whisper/server..." --filter codevo-whisper
 COPY scripts ./scripts
 COPY packages/protocol ./packages/protocol
 COPY packages/audio ./packages/audio
 COPY apps/server ./apps/server
-RUN pnpm install --frozen-lockfile --filter "@codevo-whisper/server..." --filter codevo-whisper
 RUN pnpm --filter @codevo-whisper/server build
 
 FROM node:24-trixie-slim
@@ -17,6 +21,7 @@ RUN printf '#!/bin/sh\nexec node /app/dist/cli.js "$@"\n' > /usr/local/bin/codev
   && chmod 0755 /usr/local/bin/codevo-whisper \
   && install -d -m 0700 -o node -g node /data /run/codevo-whisper
 ENV NODE_ENV=production \
+  NODE_OPTIONS="--max-old-space-size=256" \
   CW_BIND=0.0.0.0 \
   CW_PORT=8787 \
   CW_DATA_DIR=/data \

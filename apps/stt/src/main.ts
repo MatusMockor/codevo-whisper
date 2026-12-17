@@ -39,18 +39,20 @@ const server = await startSttServer({
   onError: (status) => log('engine_error', { status }),
 });
 log('listening', { port: config.port, backend: config.backend, engine: config.engine });
-void engine.transcriber.warmUp().then(
+const warmUpPrimary = engine.transcriber.warmUp().then(
   () => log('engine_ready', { engine: config.engine }),
   () => log('engine_warmup_failed', { engine: config.engine }),
 );
 if (missingLanguageModels.length === 0) {
   const onRetry = (retryInMs: number): void => log('language_models_warmup_failed', { engine: config.engine, retryInMs });
-  void engine.warmUpLanguageModels(onRetry).then((ready) => {
-    if (!ready) {
-      return;
-    }
-    log('language_models_ready', { engine: config.engine, lidBackend: config.lidBackend });
-  });
+  void warmUpPrimary.then(() =>
+    engine.warmUpLanguageModels(onRetry).then((ready) => {
+      if (!ready) {
+        return;
+      }
+      log('language_models_ready', { engine: config.engine, lidBackend: config.lidBackend });
+    }),
+  );
 }
 
 const shutdown = (): void => {

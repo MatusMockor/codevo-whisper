@@ -25,7 +25,7 @@ async function openSystem(send: Send): Promise<MicrophoneSession | null> {
   if (stream.getAudioTracks().every((track) => track.readyState === 'ended')) {
     return null;
   }
-  return MicrophoneSession.attach(stream, 'record', trackSink('system', send));
+  return MicrophoneSession.attach(stream, 'record', trackSink('system', send), false, false);
 }
 
 export class MeetingCapture {
@@ -35,8 +35,13 @@ export class MeetingCapture {
   ) {}
 
   static async open(deviceId: string | null, system: boolean, send: Send): Promise<{ capture: MeetingCapture; result: MeetingCaptureResult }> {
-    const mic = await MicrophoneSession.open(deviceId, 'record', trackSink('mic', send));
-    const systemSession = system ? await openSystem(send).catch(() => null) : null;
+    const micPromise = MicrophoneSession.open(deviceId, 'record', trackSink('mic', send), false);
+    const systemPromise = system ? openSystem(send).catch(() => null) : Promise.resolve(null);
+    const [mic, systemSession] = await Promise.all([micPromise, systemPromise]).catch(async (error: unknown) => {
+      const settledSystem = await systemPromise.catch(() => null);
+      await settledSystem?.close().catch(() => undefined);
+      throw error;
+    });
     const state = !system ? 'off' : systemSession === null ? 'failed' : 'recording';
     return { capture: new MeetingCapture(mic, systemSession), result: { label: mic.label, fallback: mic.fallback, system: state } };
   }

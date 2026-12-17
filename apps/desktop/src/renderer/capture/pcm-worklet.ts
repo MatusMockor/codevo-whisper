@@ -15,15 +15,22 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
 
   constructor(options: AudioWorkletNodeOptions) {
     super(options);
-    const emitFrames = (options.processorOptions as { emitFrames?: unknown } | undefined)?.emitFrames === true;
-    this.framer = new PcmFramer(sampleRate, emitFrames, {
-      frame: (pcm) => {
-        this.port.postMessage({ type: 'frame', pcm }, [pcm.buffer]);
+    const processorOptions = options.processorOptions as { emitFrames?: unknown; emitLevels?: unknown } | undefined;
+    const emitFrames = processorOptions?.emitFrames === true;
+    const emitLevels = processorOptions?.emitLevels !== false;
+    this.framer = new PcmFramer(
+      sampleRate,
+      emitFrames,
+      {
+        frame: (pcm) => {
+          this.port.postMessage({ type: 'frame', pcm }, [pcm.buffer]);
+        },
+        level: (rms) => {
+          this.port.postMessage({ type: 'level', rms });
+        },
       },
-      level: (rms) => {
-        this.port.postMessage({ type: 'level', rms });
-      },
-    });
+      emitLevels,
+    );
     this.port.onmessage = () => {
       const pcm = this.framer.flush();
       this.port.postMessage({ type: 'flushed', pcm }, [pcm.buffer]);

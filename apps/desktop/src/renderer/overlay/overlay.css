@@ -138,6 +138,7 @@ body {
   height: 100%;
   border-radius: 5px;
   background: var(--amber-text);
+  will-change: transform;
   transition: transform .08s linear;
 }
 

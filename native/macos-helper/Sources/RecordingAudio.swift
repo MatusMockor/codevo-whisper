@@ -158,7 +158,7 @@ final class RecordingAudio: NSObject, NSSoundDelegate {
             diagnostic("Recording cue is missing: \(name)")
             return
         }
-        sound.playbackDeviceIdentifier = devices().contains { text($0, kAudioDevicePropertyDeviceUID) == lease.output && hasOutput($0) } ? lease.output : nil
+        sound.playbackDeviceIdentifier = lease.output.isEmpty ? nil : (devices().contains { text($0, kAudioDevicePropertyDeviceUID) == lease.output && hasOutput($0) } ? lease.output : nil)
         sound.volume = Float(lease.volume) / 100
         sound.delegate = self
         self.sound = sound

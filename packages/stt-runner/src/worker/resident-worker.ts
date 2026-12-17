@@ -134,9 +134,9 @@ export class ResidentWorker<Request, Result> {
     }
   }
 
-  private encode(request: Request, outcome: Outcome<Result>): Uint8Array | undefined {
+  private encode(request: Request, outcome: Outcome<Result>): Uint8Array | readonly Uint8Array[] | undefined {
     try {
-      return this.codec.encode(request);
+      return this.codec.encodeParts !== undefined ? this.codec.encodeParts(request) : this.codec.encode(request);
     } catch (error) {
       outcome.reject(asError(error));
       return undefined;
@@ -153,6 +153,9 @@ export class ResidentWorker<Request, Result> {
 
   private async acquire(signal?: AbortSignal): Promise<WorkerProcess> {
     if (isAborted(signal)) throw asError(signal?.reason);
+    if (this.worker?.loaded === true) {
+      return this.worker;
+    }
     if (this.worker?.alive === true) {
       await this.awaitReady(this.worker, signal);
       return this.worker;
@@ -214,7 +217,7 @@ export class ResidentWorker<Request, Result> {
     });
   }
 
-  private infer(worker: WorkerProcess, frame: Uint8Array, request: Request, signal: AbortSignal | undefined, outcome: Outcome<Result>): Promise<boolean> {
+  private infer(worker: WorkerProcess, frame: Uint8Array | readonly Uint8Array[], request: Request, signal: AbortSignal | undefined, outcome: Outcome<Result>): Promise<boolean> {
     return new Promise<boolean>((release) => {
       const timers: NodeJS.Timeout[] = [];
       let replay = false;
@@ -223,19 +226,21 @@ export class ResidentWorker<Request, Result> {
         signal?.removeEventListener('abort', onAbort);
         release(replay);
       };
-      const abandon = (): void => {
-        this.backoff.recordFailure();
+      const abandon = (recordFailure: boolean): void => {
+        if (recordFailure) {
+          this.backoff.recordFailure();
+        }
         worker.kill();
         finish();
       };
       const onAbort = (): void => {
-        timers.push(setTimeout(abandon, this.abortGraceMs));
+        timers.push(setTimeout(() => abandon(false), this.abortGraceMs));
       };
       timers.push(
         setTimeout(() => {
           replay = this.replaysOnCpu(signal);
           if (!replay) outcome.reject(new TranscribeCliError('timeout', `transcribe worker timed out after ${this.timeoutMs} ms`));
-          abandon();
+          abandon(true);
         }, this.timeoutMs),
       );
       signal?.addEventListener('abort', onAbort, { once: true });

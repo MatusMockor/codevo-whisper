@@ -1,6 +1,6 @@
 import type { LanguageCode, LanguageScore } from '../languages';
 import type { FrameCodec } from './frame-codec';
-import { encodeLanguageIdRequest, MAX_LANGUAGE_ID_REPLY_BYTES, parseLanguageIdReply } from './langid-frames';
+import { encodeLanguageIdRequest, encodeLanguageIdRequestParts, MAX_LANGUAGE_ID_REPLY_BYTES, parseLanguageIdReply } from './langid-frames';
 
 export type LanguageIdRequest = { pcm: Uint8Array; allowed: readonly LanguageCode[] };
 
@@ -9,6 +9,10 @@ export class LanguageIdCodec implements FrameCodec<LanguageIdRequest, LanguageSc
 
   encode(request: LanguageIdRequest): Uint8Array {
     return encodeLanguageIdRequest(request.allowed, request.pcm);
+  }
+
+  encodeParts(request: LanguageIdRequest): readonly Uint8Array[] {
+    return encodeLanguageIdRequestParts(request.allowed, request.pcm);
   }
 
   decode(reply: string, request: LanguageIdRequest): LanguageScore[] {

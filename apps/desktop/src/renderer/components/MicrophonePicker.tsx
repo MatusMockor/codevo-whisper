@@ -9,9 +9,22 @@ type MicrophonePickerProps = { microphones: readonly MicrophoneSetting[]; onChan
 
 const STATE_LABELS: Readonly<Record<MicrophoneRowState, string>> = Object.freeze({ active: 'používa sa', connected: 'pripojený', missing: 'nepripojený' });
 
+function MicrophoneMeter({ microphones }: { microphones: readonly MicrophoneSetting[] }) {
+  const meter = useMicrophoneLevel(microphones);
+  return (
+    <>
+      <LevelMeter level={meter.level} />
+      {meter.failed && (
+        <span className="field-note warn" role="alert">
+          Mikrofón sa nepodarilo otvoriť. Skontrolujte prístup k mikrofónu v Nastaveniach systému.
+        </span>
+      )}
+    </>
+  );
+}
+
 export function MicrophonePicker({ microphones, onChange }: MicrophonePickerProps) {
   const devices = useMicrophones();
-  const meter = useMicrophoneLevel(microphones);
   const view = microphoneView(devices, microphones);
   const hint = bluetoothHint(devices, microphones);
   const list = useRef<HTMLOListElement>(null);
@@ -39,12 +52,7 @@ export function MicrophonePicker({ microphones, onChange }: MicrophonePickerProp
         <div className="t">
           <b id="mic-title">Vstup</b>
           <span>Nahráva sa z prvého pripojeného mikrofónu v zozname. Povedzte niečo a sledujte úroveň.</span>
-          <LevelMeter level={meter.level} />
-          {meter.failed && (
-            <span className="field-note warn" role="alert">
-              Mikrofón sa nepodarilo otvoriť. Skontrolujte prístup k mikrofónu v Nastaveniach systému.
-            </span>
-          )}
+          <MicrophoneMeter microphones={microphones} />
         </div>
         <select
           ref={add}

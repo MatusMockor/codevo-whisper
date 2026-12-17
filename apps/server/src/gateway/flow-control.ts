@@ -2,6 +2,7 @@ import type { IngestionLimits } from './ingestion-limiter';
 import type { SecureChannel } from './secure-channel';
 
 export const FLOW_CHECK_MS = 250;
+const MAX_FLOW_CHECK_MS = 1_000;
 
 export class FlowControl {
   private paused = false;
@@ -28,7 +29,9 @@ export class FlowControl {
   }
 
   private schedule(): void {
-    this.timer = setTimeout(() => this.check(), FLOW_CHECK_MS);
+    const deficit = Math.max(0, this.limits.resumeAboveSeconds - this.availableSeconds());
+    const delayMs = Math.min(MAX_FLOW_CHECK_MS, Math.max(FLOW_CHECK_MS, Math.ceil((deficit / this.limits.realTimeFactor) * 1000)));
+    this.timer = setTimeout(() => this.check(), delayMs);
     this.timer.unref();
   }
 

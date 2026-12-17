@@ -2,7 +2,7 @@ import type { Logger } from '../logging/logger';
 
 export type UpdateTiming = { initialDelayMs: number; intervalMs: number };
 
-export const UPDATE_TIMING: UpdateTiming = Object.freeze({ initialDelayMs: 15_000, intervalMs: 4 * 60 * 1000 });
+export const UPDATE_TIMING: UpdateTiming = Object.freeze({ initialDelayMs: 15_000, intervalMs: 4 * 60 * 60 * 1000 });
 
 export class UpdateScheduler {
   private first: NodeJS.Timeout | null = null;
@@ -24,7 +24,9 @@ export class UpdateScheduler {
       this.first = null;
       this.run();
       this.repeat = setInterval(() => this.run(), this.timing.intervalMs);
+      this.repeat.unref();
     }, this.timing.initialDelayMs);
+    this.first.unref();
   }
 
   dispose(): void {

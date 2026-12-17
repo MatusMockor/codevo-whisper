@@ -43,7 +43,7 @@ function decodeAudio(body: Uint8Array): ClientMessage {
   if (body.length === 0 || body.length % 2 !== 0) {
     throw badMessage('audio must contain whole PCM16 samples');
   }
-  return { type: 'audio', pcm: Uint8Array.from(body) };
+  return { type: 'audio', pcm: body };
 }
 
 type StartMessage = Extract<ClientMessage, { type: 'start' }>;

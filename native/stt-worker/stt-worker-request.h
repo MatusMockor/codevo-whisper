@@ -40,6 +40,6 @@ enum cw_parse_status cw_parse_header(const uint8_t * data, size_t size, struct c
 
 enum cw_parse_status cw_parse_langid_header(const uint8_t * data, size_t size, struct cw_langid_header * out);
 
-void cw_decode_samples(const uint8_t * data, uint32_t count, float * out);
+void cw_decode_samples(const uint8_t * restrict data, uint32_t count, float * restrict out);
 
 #endif

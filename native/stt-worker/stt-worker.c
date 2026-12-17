@@ -1,3 +1,10 @@
+#if defined(__linux__)
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+#include <fcntl.h>
+#endif
+
 #include "stt-worker-request.h"
 #include "stt-worker-role.h"
 #include "transcribe.h"
@@ -11,6 +18,7 @@
 
 #define EXIT_USAGE 2
 #define EXIT_BAD_REQUEST 3
+#define CW_DECODE_CHUNK_SAMPLES 4096
 
 enum read_result { READ_OK, READ_END, READ_TRUNCATED, READ_INVALID };
 
@@ -25,7 +33,6 @@ struct request {
     struct cw_request_header asr;
     struct cw_langid_header  langid;
     uint32_t                 n_samples;
-    uint8_t *                pcm;
     float *                  samples;
 };
 
@@ -200,16 +207,32 @@ static enum read_result read_asr_header(uint8_t first, struct request * request)
 
 static enum read_result read_langid_header(struct request * request) {
     uint8_t header[CW_MAX_LANGID_HEADER_BYTES] = { CW_LANGID_TAG };
-    size_t  length = 1;
-    enum cw_parse_status status = cw_parse_langid_header(header, length, &request->langid);
-    while (status == CW_PARSE_INCOMPLETE && length < sizeof header) {
+    if (read_bytes(header + 1, 1) != 1) {
+        return READ_TRUNCATED;
+    }
+    const uint8_t count = header[1];
+    if (count < 1 || count > CW_MAX_ALLOWED) {
+        return READ_INVALID;
+    }
+    size_t length = 2;
+    for (uint8_t index = 0; index < count; ++index) {
         if (read_bytes(header + length, 1) != 1) {
             return READ_TRUNCATED;
         }
-        length += 1;
-        status = cw_parse_langid_header(header, length, &request->langid);
+        const size_t code_len = header[length++];
+        if (code_len < CW_MIN_CODE_BYTES || code_len > CW_MAX_CODE_BYTES) {
+            return READ_INVALID;
+        }
+        if (read_bytes(header + length, code_len) != code_len) {
+            return READ_TRUNCATED;
+        }
+        length += code_len;
     }
-    if (status != CW_PARSE_OK) {
+    if (read_bytes(header + length, 4) != 4) {
+        return READ_TRUNCATED;
+    }
+    length += 4;
+    if (cw_parse_langid_header(header, length, &request->langid) != CW_PARSE_OK) {
         return READ_INVALID;
     }
     request->kind      = CW_FRAME_LANGID;
@@ -226,11 +249,18 @@ static enum read_result read_request(struct request * request) {
     if (header != READ_OK) {
         return header;
     }
-    const size_t pcm_bytes = (size_t) request->n_samples * 2;
-    if (read_bytes(request->pcm, pcm_bytes) != pcm_bytes) {
-        return READ_TRUNCATED;
+    uint8_t  chunk[CW_DECODE_CHUNK_SAMPLES * 2];
+    uint32_t decoded = 0;
+    while (decoded < request->n_samples) {
+        const uint32_t remaining = request->n_samples - decoded;
+        const uint32_t batch     = remaining > CW_DECODE_CHUNK_SAMPLES ? CW_DECODE_CHUNK_SAMPLES : remaining;
+        const size_t   bytes     = (size_t) batch * 2;
+        if (read_bytes(chunk, bytes) != bytes) {
+            return READ_TRUNCATED;
+        }
+        cw_decode_samples(chunk, batch, request->samples + decoded);
+        decoded += batch;
     }
-    cw_decode_samples(request->pcm, request->n_samples, request->samples);
     return READ_OK;
 }
 
@@ -268,23 +298,27 @@ int main(int argc, char ** argv) {
     if (redirect_stdout() != 0) {
         return EXIT_FAILURE;
     }
+    (void) setvbuf(stdin, NULL, _IOFBF, 64 * 1024);
+#if defined(__linux__) && defined(F_SETPIPE_SZ)
+    (void) fcntl(STDIN_FILENO, F_SETPIPE_SZ, 1024 * 1024);
+#endif
     if (parse_options(argc, argv, &options) != 0) {
         fprintf(stderr, "usage: %s --model PATH [--backend cpu|metal|vulkan] [--threads 1..256]\n", argv[0]);
         return EXIT_USAGE;
     }
-    struct request request = { .pcm = malloc((size_t) CW_MAX_SAMPLES * 2), .samples = malloc(sizeof(float) * CW_MAX_SAMPLES) };
-    if (request.pcm == NULL || request.samples == NULL) {
+    struct request request = { .samples = malloc(sizeof(float) * CW_MAX_SAMPLES) };
+    if (request.samples == NULL) {
         write_reply(CW_REPLY_FAILED, "out of memory");
         return EXIT_FAILURE;
     }
     struct worker worker;
     if (start_worker(&options, &worker) != 0) {
         write_reply(CW_REPLY_FAILED, "model load failed");
+        free(request.samples);
         return EXIT_FAILURE;
     }
     const int exit_code = write_reply(CW_REPLY_READY, "") == 0 ? serve(&worker.role, &request) : EXIT_FAILURE;
     stop_worker(&worker);
-    free(request.pcm);
     free(request.samples);
     return exit_code;
 }

@@ -89,17 +89,22 @@ void desktopInit() {
     atspi_event_listener_register(focusListener,"window:activate",nullptr);
   }
 }
-static unsigned long property(Window w, const char* key, Atom type) {
+static Atom atomActiveWindow = None;
+static Atom atomWmPid = None;
+static unsigned long property(Window w, Atom atom, Atom type) {
+  if(atom==None)return 0;
   Atom actual;int format;unsigned long count,left;unsigned char* bytes=nullptr;unsigned long value=0;
-  if(XGetWindowProperty(display,w,XInternAtom(display,key,False),0,1,False,type,&actual,&format,&count,&left,&bytes)==Success && actual==type && format==32 && count==1) value=*reinterpret_cast<unsigned long*>(bytes);
+  if(XGetWindowProperty(display,w,atom,0,1,False,type,&actual,&format,&count,&left,&bytes)==Success && actual==type && format==32 && count==1) value=*reinterpret_cast<unsigned long*>(bytes);
   if(bytes)XFree(bytes);
   return value;
 }
 Target frontmost() {
   Target t;if(!display || wayland)return t;
-  t.window=property(DefaultRootWindow(display),"_NET_ACTIVE_WINDOW",XA_WINDOW);
+  if(atomActiveWindow==None)atomActiveWindow=XInternAtom(display,"_NET_ACTIVE_WINDOW",False);
+  if(atomWmPid==None)atomWmPid=XInternAtom(display,"_NET_WM_PID",False);
+  t.window=property(DefaultRootWindow(display),atomActiveWindow,XA_WINDOW);
   if(!t.window)return {};
-  t.pid=property(t.window,"_NET_WM_PID",XA_CARDINAL);
+  t.pid=property(t.window,atomWmPid,XA_CARDINAL);
   if(t.pid<=0)return {};
   XClassHint hint{};if(XGetClassHint(display,t.window,&hint)) {if(hint.res_class)t.name=hint.res_class;if(hint.res_class)XFree(hint.res_class);if(hint.res_name)XFree(hint.res_name);}
   return t;

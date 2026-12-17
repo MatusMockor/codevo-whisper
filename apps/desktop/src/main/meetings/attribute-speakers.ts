@@ -9,19 +9,39 @@ const NEAREST_SEGMENT_MS = 1000;
 
 const TRACK_SPEAKERS: Record<MeetingTrack, string> = { mic: OWN_SPEAKER, system: 'Ostatní' };
 
-function speakerAt(segments: readonly SpeakerSegment[], word: Word): number | null {
-  const midpoint = (word.t0Ms + word.t1Ms) / 2;
-  let nearest: number | null = null;
-  let nearestDistance = NEAREST_SEGMENT_MS;
-  for (const segment of segments) {
-    const distance = Math.max(segment.t0Ms - midpoint, midpoint - segment.t1Ms, 0);
-    if (distance === 0) return segment.speaker;
-    if (distance <= nearestDistance) {
-      nearest = segment.speaker;
-      nearestDistance = distance;
-    }
+function assignSpeakers(segments: readonly SpeakerSegment[], orderedWords: readonly Word[]): Array<number | null> {
+  if (segments.length === 0) {
+    return orderedWords.map(() => null);
   }
-  return nearest;
+  const sorted = [...segments].sort((a, b) => a.t0Ms - b.t0Ms);
+  const result: Array<number | null> = new Array<number | null>(orderedWords.length);
+  let cursor = 0;
+  for (let w = 0; w < orderedWords.length; w += 1) {
+    const word = orderedWords[w]!;
+    const midpoint = (word.t0Ms + word.t1Ms) / 2;
+    while (cursor < sorted.length && sorted[cursor]!.t1Ms + NEAREST_SEGMENT_MS < midpoint) {
+      cursor += 1;
+    }
+    let nearest: number | null = null;
+    let nearestDistance = NEAREST_SEGMENT_MS;
+    for (let s = cursor; s < sorted.length; s += 1) {
+      const segment = sorted[s]!;
+      if (segment.t0Ms - midpoint > nearestDistance) {
+        break;
+      }
+      const distance = Math.max(segment.t0Ms - midpoint, midpoint - segment.t1Ms, 0);
+      if (distance === 0) {
+        nearest = segment.speaker;
+        break;
+      }
+      if (distance <= nearestDistance) {
+        nearest = segment.speaker;
+        nearestDistance = distance;
+      }
+    }
+    result[w] = nearest;
+  }
+  return result;
 }
 
 function speakerLabels(speakers: readonly (number | null)[]): Map<number | null, string> {
@@ -31,7 +51,7 @@ function speakerLabels(speakers: readonly (number | null)[]): Map<number | null,
 
 function spoken({ track, startOffsetMs, words, segments = [] }: TrackWords): SpokenWord[] {
   const ordered = [...words].sort((a, b) => a.t0Ms - b.t0Ms);
-  const speakers = ordered.map((word) => speakerAt(segments, word));
+  const speakers = assignSpeakers(segments, ordered);
   const labels = speakerLabels(speakers);
   return ordered.map((word, index) => ({
     speaker: labels.get(speakers[index] ?? null) ?? TRACK_SPEAKERS[track],

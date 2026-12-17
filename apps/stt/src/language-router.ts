@@ -2,12 +2,10 @@ import {
   RoutedTranscriber,
   SUPPORTED_LANGUAGES,
   type ConditionedRequest,
-  type ConditionedTranscriber,
   type RoutedRequest,
   type RoutedTranscript,
   type SupportedLanguage,
   type VerbatimRequest,
-  type VerbatimTranscriber,
 } from '@codevo-whisper/language-routing';
 import type { LanguageIdRunner } from './language-id-runner';
 import type { Transcriber } from './transcriber';
@@ -29,14 +27,18 @@ export class UnavailableLanguageRouter implements LanguageRouter {
   }
 }
 
-function withVocabulary(model: Transcriber, vocabulary: readonly string[]): ConditionedTranscriber & VerbatimTranscriber {
-  return { transcribe: (request: ConditionedRequest | VerbatimRequest) => model.transcribe({ ...request, vocabulary }) };
-}
-
 export class ModelLanguageRouter implements LanguageRouter {
   private warmedUp = false;
+  private readonly routed: RoutedTranscriber;
 
-  constructor(private readonly workers: RoutingWorkers) {}
+  constructor(private readonly workers: RoutingWorkers) {
+    const { identifier, conditioned, verbatim } = workers;
+    this.routed = new RoutedTranscriber({
+      identifier,
+      conditioned: { transcribe: (request: ConditionedRequest) => conditioned.transcribe({ ...request, vocabulary: request.vocabulary ?? [] }) },
+      verbatim: { transcribe: (request: VerbatimRequest) => verbatim.transcribe({ ...request, vocabulary: request.vocabulary ?? [] }) },
+    });
+  }
 
   languages(): readonly SupportedLanguage[] {
     const { identifier, conditioned, verbatim } = this.workers;
@@ -48,7 +50,6 @@ export class ModelLanguageRouter implements LanguageRouter {
   }
 
   transcribe(request: RoutedRequest, vocabulary: readonly string[]): Promise<RoutedTranscript> {
-    const { identifier, conditioned, verbatim } = this.workers;
-    return new RoutedTranscriber({ identifier, conditioned: withVocabulary(conditioned, vocabulary), verbatim: withVocabulary(verbatim, vocabulary) }).transcribe(request);
+    return this.routed.transcribe({ ...request, vocabulary });
   }
 }

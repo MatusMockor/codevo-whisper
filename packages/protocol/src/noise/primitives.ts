@@ -56,22 +56,42 @@ export function hkdf(chainingKey: Uint8Array, inputKeyMaterial: Uint8Array, outp
   return [output1, output2, hmacHash(tempKey, concat(output2, Uint8Array.of(0x03)))];
 }
 
+export type AeadProvider = {
+  encrypt(key: Uint8Array, nonce: Uint8Array, ad: Uint8Array, plaintext: Uint8Array): Uint8Array;
+  decrypt(key: Uint8Array, nonce: Uint8Array, ad: Uint8Array, ciphertext: Uint8Array): Uint8Array;
+};
+
+const NONCE_SCRATCH = new Uint8Array(12);
+const NONCE_VIEW = new DataView(NONCE_SCRATCH.buffer);
+let aeadProvider: AeadProvider | null = null;
+
+export function setAeadProvider(provider: AeadProvider | null): void {
+  aeadProvider = provider;
+}
+
 function nonceBytes(counter: bigint): Uint8Array {
-  const nonce = new Uint8Array(12);
-  new DataView(nonce.buffer).setBigUint64(4, counter, true);
-  return nonce;
+  NONCE_VIEW.setBigUint64(4, counter, true);
+  return NONCE_SCRATCH;
 }
 
 export function encrypt(key: Uint8Array, counter: bigint, ad: Uint8Array, plaintext: Uint8Array): Uint8Array {
-  return chacha20poly1305(key, nonceBytes(counter), ad).encrypt(plaintext);
+  const nonce = nonceBytes(counter);
+  if (aeadProvider !== null) {
+    return aeadProvider.encrypt(key, nonce, ad, plaintext);
+  }
+  return chacha20poly1305(key, nonce, ad).encrypt(plaintext);
 }
 
 export function decrypt(key: Uint8Array, counter: bigint, ad: Uint8Array, ciphertext: Uint8Array): Uint8Array {
   if (ciphertext.length < TAG_LENGTH) {
     throw new NoiseError('ciphertext shorter than the authentication tag');
   }
+  const nonce = nonceBytes(counter);
   try {
-    return chacha20poly1305(key, nonceBytes(counter), ad).decrypt(ciphertext);
+    if (aeadProvider !== null) {
+      return aeadProvider.decrypt(key, nonce, ad, ciphertext);
+    }
+    return chacha20poly1305(key, nonce, ad).decrypt(ciphertext);
   } catch {
     throw new NoiseError('decryption failed');
   }

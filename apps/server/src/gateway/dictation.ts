@@ -14,6 +14,7 @@ export type DictationOptions = {
   languages: readonly DictationLanguage[] | null;
   vocabulary: readonly string[];
   model: string | null;
+  modelResident?: boolean;
   partials: boolean;
   dispatcher: GatewayDispatcher;
   preparation: ModelPreparation;
@@ -47,7 +48,7 @@ export class Dictation {
       deviceId: options.deviceId,
       partials: options.partials,
       context: { language: options.language, languages: options.languages, vocabulary: options.vocabulary, model: options.model, observer: this.transcripts },
-      submitter: submitterFor(options.dispatcher, options.preparation, options.model),
+      submitter: submitterFor(options.dispatcher, options.preparation, options.modelResident === true ? null : options.model),
       registry: options.dispatcher,
       interval: options.dispatcher.partialIntervalSource(),
       clock: { now: options.clock },

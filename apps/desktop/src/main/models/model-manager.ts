@@ -34,6 +34,7 @@ function isContentFailure(error: unknown): boolean {
 
 export class ModelManager implements ActiveModel {
   private readonly verified = new VerificationCache();
+  private readonly checking = new Map<string, Promise<ModelVerification>>();
   private readonly logger: Logger;
   private readonly board: ModelStateBoard;
   private running: RunningDownload | null = null;
@@ -236,7 +237,21 @@ export class ModelManager implements ActiveModel {
     await done.catch(() => undefined);
   }
 
-  private async check(entry: CatalogEntry): Promise<ModelVerification> {
+  private check(entry: CatalogEntry): Promise<ModelVerification> {
+    const existing = this.checking.get(entry.id);
+    if (existing !== undefined) {
+      return existing;
+    }
+    const pending = this.runCheck(entry).finally(() => {
+      if (this.checking.get(entry.id) === pending) {
+        this.checking.delete(entry.id);
+      }
+    });
+    this.checking.set(entry.id, pending);
+    return pending;
+  }
+
+  private async runCheck(entry: CatalogEntry): Promise<ModelVerification> {
     const file = this.files(entry).model;
     const info = await stat(file, { bigint: true }).catch(() => null);
     if (info === null) {

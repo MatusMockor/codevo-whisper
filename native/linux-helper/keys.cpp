@@ -117,14 +117,17 @@ static void ungrab(std::vector<std::pair<int,unsigned int>>& owned,const std::ve
   if(inputDisplay)for(auto pair:owned)if(std::find(other.begin(),other.end(),pair)==other.end())XUngrabKey(inputDisplay,pair.first,pair.second,DefaultRootWindow(inputDisplay));
   owned.clear();if(inputDisplay)XFlush(inputDisplay);
 }
-static bool grab(int key,unsigned int mask,std::vector<std::pair<int,unsigned int>>& owned,const std::vector<std::pair<int,unsigned int>>& other) {
-  static bool failed=false;failed=false;
-  auto previous=XSetErrorHandler(+[](Display*,XErrorEvent* error)->int {if(error->error_code==BadAccess)failed=true;return 0;});
+static void queueGrab(int key,unsigned int mask,std::vector<std::pair<int,unsigned int>>& owned,const std::vector<std::pair<int,unsigned int>>& other) {
   for(auto extra:std::set<unsigned int>{0,lockMask,numMask,lockMask|numMask}) {
     auto pair=std::make_pair(key,mask|extra);if(std::find(owned.begin(),owned.end(),pair)!=owned.end())continue;
     if(std::find(other.begin(),other.end(),pair)==other.end())XGrabKey(inputDisplay,key,pair.second,DefaultRootWindow(inputDisplay),False,GrabModeAsync,GrabModeAsync);
     owned.push_back(pair);
   }
+}
+static bool grab(int key,unsigned int mask,std::vector<std::pair<int,unsigned int>>& owned,const std::vector<std::pair<int,unsigned int>>& other) {
+  static bool failed=false;failed=false;
+  auto previous=XSetErrorHandler(+[](Display*,XErrorEvent* error)->int {if(error->error_code==BadAccess)failed=true;return 0;});
+  queueGrab(key,mask,owned,other);
   XSync(inputDisplay,False);XSetErrorHandler(previous);return !failed;
 }
 static unsigned int xflags(int64_t flags) {unsigned int mask=0;if(flags&CONTROL)mask|=ControlMask;if(flags&ALT)mask|=Mod1Mask;if(flags&SHIFT)mask|=ShiftMask;if(flags&META)mask|=Mod4Mask;return mask;}
@@ -146,12 +149,18 @@ JsonObject* armSessionShortcuts(JsonObject* args) {
     }
     next.push_back(shortcut);
   }
-  if(inputDisplay && !wayland)for(auto& shortcut:next) {
-    auto required=xflags(shortcut.flags);
-    for(unsigned int subset=0;subset<16;++subset) {
-      unsigned int mask=0;if(subset&1)mask|=ControlMask;if(subset&2)mask|=ShiftMask;if(subset&4)mask|=Mod1Mask;if(subset&8)mask|=Mod4Mask;
-      if((mask&required)==required && !grab(shortcut.key,mask,sessionGrabs,grabs))return invalid("shortcut-in-use");
+  if(inputDisplay && !wayland && !next.empty()) {
+    static bool batchFailed=false;batchFailed=false;
+    auto previous=XSetErrorHandler(+[](Display*,XErrorEvent* error)->int {if(error->error_code==BadAccess)batchFailed=true;return 0;});
+    for(auto& shortcut:next) {
+      auto required=xflags(shortcut.flags);
+      for(unsigned int subset=0;subset<16;++subset) {
+        unsigned int mask=0;if(subset&1)mask|=ControlMask;if(subset&2)mask|=ShiftMask;if(subset&4)mask|=Mod1Mask;if(subset&8)mask|=Mod4Mask;
+        if((mask&required)==required)queueGrab(shortcut.key,mask,sessionGrabs,grabs);
+      }
     }
+    XSync(inputDisplay,False);XSetErrorHandler(previous);
+    if(batchFailed)return invalid("shortcut-in-use");
   }
   sessionShortcuts=std::move(next);boolean(o,"armed",true);return o;
 }

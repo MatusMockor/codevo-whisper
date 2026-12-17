@@ -61,7 +61,7 @@ export async function startGateway(deps: GatewayDeps): Promise<Gateway> {
   const limiter = new PreAuthLimiter(trustedHeader === null ? PRE_AUTH_LIMITS : PROXIED_TCP_LIMITS);
   const clientLimiter = trustedHeader === null ? null : new PreAuthLimiter(PRE_AUTH_LIMITS);
   const server = createServer((_request, response) => {
-    response.writeHead(426, { 'content-type': 'text/plain' });
+    response.writeHead(426, { 'content-type': 'text/plain', connection: 'close' });
     response.end('WebSocket upgrade required\n');
   });
   const admission = new TcpAdmission(limiter, deps.handshakeTimeoutMs ?? HANDSHAKE_TIMEOUT_MS);

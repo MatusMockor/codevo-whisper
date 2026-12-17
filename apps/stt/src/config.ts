@@ -15,6 +15,7 @@ export type SttConfig = {
   modelsDir: string;
   modelDownloads: ModelDownloadsSwitch;
   maxResidentModels: number;
+  idleUnloadMs?: number;
   backend: TranscribeBackend;
   lidBackend: TranscribeBackend;
   threads: number;
@@ -62,6 +63,7 @@ export function loadSttConfig(env: NodeJS.ProcessEnv): SttConfig {
     modelsDir: value(env, 'STT_MODELS_DIR', '/models'),
     modelDownloads: choice(env, 'STT_MODEL_DOWNLOADS', DOWNLOAD_SWITCHES),
     maxResidentModels: integer(env, 'STT_MAX_RESIDENT_MODELS', '2', { min: 1, max: 8 }),
+    idleUnloadMs: integer(env, 'STT_IDLE_UNLOAD_MS', '600000', { min: 0, max: 86_400_000 }),
     backend: choice(env, 'STT_BACKEND', BACKENDS),
     lidBackend: choice(env, 'STT_LID_BACKEND', LID_BACKENDS),
     threads: integer(env, 'STT_THREADS', '4', { min: 1, max: 256 }),

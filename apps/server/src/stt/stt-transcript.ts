@@ -32,7 +32,7 @@ export function parseSttTranscript(body: unknown, request: SttRequest): SttTrans
   if (!isReply(body)) {
     throw unavailable('the STT engine sent no text');
   }
-  if ([...body.text].length > MAX_TEXT_CHARS) {
+  if (body.text.length > MAX_TEXT_CHARS && [...body.text].length > MAX_TEXT_CHARS) {
     throw unavailable('the STT engine sent more text than the protocol allows');
   }
   if (request.languages === null) {

@@ -43,13 +43,16 @@ services:
         soft: 4096
         hard: 4096
     depends_on:
-      - stt
+      stt:
+        condition: service_healthy
 
   stt:
     <<: *hardening
     build:
       context: ../..
       dockerfile: apps/stt/Dockerfile
+      args:
+        GGML_NATIVE: ${GGML_NATIVE:-ON}
     image: codevo-whisper-stt:local
     environment:
       <<: *model-paths
@@ -57,8 +60,13 @@ services:
       STT_BACKEND: ${STT_BACKEND:-vulkan}
       STT_LID_BACKEND: ${STT_LID_BACKEND:-cpu}
       STT_THREADS: ${STT_THREADS:-4}
+      OPENBLAS_NUM_THREADS: ${OPENBLAS_NUM_THREADS:-1}
+      OMP_NUM_THREADS: ${STT_THREADS:-4}
+      XDG_CACHE_HOME: /cache
+      MESA_SHADER_CACHE_DIR: /cache/mesa
       STT_MODEL_DOWNLOADS: ${STT_MODEL_DOWNLOADS:-enabled}
       STT_MAX_RESIDENT_MODELS: ${STT_MAX_RESIDENT_MODELS:-2}
+      STT_IDLE_UNLOAD_MS: ${STT_IDLE_UNLOAD_MS:-600000}
       TMPDIR: /tmp
     tmpfs:
       - /tmp:size=64m,mode=1777
@@ -68,6 +76,7 @@ services:
       - "${RENDER_GID:?set RENDER_GID in .env}"
     volumes:
       - cw-models:/models
+      - cw-shader-cache:/cache
     mem_limit: ${STT_MEM_LIMIT:-8g}
     cpus: ${STT_CPUS:-4}
     pids_limit: 128
@@ -103,3 +112,4 @@ volumes:
   cw-data:
   cw-run:
   cw-models:
+  cw-shader-cache:

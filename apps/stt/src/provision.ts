@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import type { ModelFile, ServerModelManifest } from './model-manifest';
 import { downloadVerified, type DownloadProgress } from './verified-download';
+
+const HASH_BUFFER_BYTES = 1024 * 1024;
 
 export type ProvisionResult = 'present' | 'downloaded';
 
@@ -15,10 +18,16 @@ export type ProvisionOptions = {
   onProgress?: DownloadProgress;
 };
 
-async function sha256Of(path: string): Promise<string | null> {
-  const hash = createHash('sha256');
+async function sha256Of(path: string, expectedSize?: number): Promise<string | null> {
   try {
-    await pipeline(createReadStream(path), hash);
+    if (expectedSize !== undefined) {
+      const info = await stat(path);
+      if (info.size !== expectedSize) {
+        return null;
+      }
+    }
+    const hash = createHash('sha256');
+    await pipeline(createReadStream(path, { highWaterMark: HASH_BUFFER_BYTES }), hash);
     return hash.digest('hex');
   } catch {
     return null;
@@ -26,7 +35,7 @@ async function sha256Of(path: string): Promise<string | null> {
 }
 
 export async function provision(options: ProvisionOptions): Promise<ProvisionResult> {
-  if ((await sha256Of(options.target)) === options.sha256.toLowerCase()) {
+  if ((await sha256Of(options.target, options.size)) === options.sha256.toLowerCase()) {
     return 'present';
   }
   await downloadVerified({ ...options, temp: `${options.target}.download` });

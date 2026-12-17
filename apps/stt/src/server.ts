@@ -5,7 +5,7 @@ import type { ModelManagement } from './model-management';
 import type { ServerModels } from './model-names';
 import { ModelRoutes } from './model-routes';
 import { readPcm } from './read-pcm';
-import { parseTranscribeQuery, type TranscribeQuery } from './transcribe-query';
+import { parseTranscribeQuery } from './transcribe-query';
 import type { Transcriber } from './transcriber';
 import type { TranscriptionModel } from './transcription-model';
 import type { ModelLookup, TranscriptionModelCatalog } from './transcription-model-catalog';
@@ -24,6 +24,8 @@ export type SttServerOptions = {
 };
 
 const REQUEST_TIMEOUT_MS = 60_000;
+const KEEP_ALIVE_TIMEOUT_MS = 65_000;
+const HEADERS_TIMEOUT_MS = 70_000;
 const PERCENT_ENCODED_TERM_BYTES = 3 * 256;
 const MAX_HEADER_BYTES = 16 * 1024 + MAX_VOCABULARY_TERMS * ('&vocabulary='.length + PERCENT_ENCODED_TERM_BYTES);
 
@@ -35,8 +37,9 @@ function reply(response: ServerResponse, status: number, body: object): void {
   if (response.headersSent || response.destroyed) {
     return;
   }
-  response.writeHead(status, { 'content-type': 'application/json' });
-  response.end(JSON.stringify(body));
+  const payload = JSON.stringify(body);
+  response.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) });
+  response.end(payload);
 }
 
 function isOctetStream(request: IncomingMessage): boolean {
@@ -120,15 +123,16 @@ class SingleFlightHandler {
       reply(response, 503, { error: 'busy' });
       return;
     }
-    this.busy = true;
-    try {
-      await model.use(() => this.transcribe(request, response, model, parseTranscribeQuery(url.searchParams)));
-    } finally {
-      this.busy = false;
+    const query = parseTranscribeQuery(url.searchParams);
+    if (query.kind === 'invalid') {
+      reply(response, 400, { error: 'invalid PCM or language' });
+      return;
     }
-  }
-
-  private async transcribe(request: IncomingMessage, response: ServerResponse, model: TranscriptionModel, query: TranscribeQuery): Promise<void> {
+    const job = model.jobFor(query);
+    if (job === null) {
+      reply(response, 409, { error: 'languages unavailable' });
+      return;
+    }
     const body = await readPcm(request);
     if (body.kind === 'aborted') {
       request.destroy();
@@ -138,19 +142,32 @@ class SingleFlightHandler {
       reply(response, 413, { error: 'audio is too long' });
       return;
     }
-    if (body.kind === 'invalid' || query.kind === 'invalid') {
+    if (body.kind === 'invalid') {
       reply(response, 400, { error: 'invalid PCM or language' });
       return;
     }
-    const job = model.jobFor(query);
-    if (job === null) {
-      reply(response, 409, { error: 'languages unavailable' });
+    if (!model.ready()) {
+      model.prepare().catch(() => undefined);
+      reply(response, LOADING.status, LOADING.body);
       return;
     }
+    if (this.busy) {
+      reply(response, 503, { error: 'busy' });
+      return;
+    }
+    this.busy = true;
+    try {
+      await model.use(() => this.runJob(response, job, body.pcm));
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async runJob(response: ServerResponse, job: NonNullable<ReturnType<TranscriptionModel['jobFor']>>, pcm: Uint8Array): Promise<void> {
     const controller = new AbortController();
     response.once('close', () => controller.abort());
     try {
-      reply(response, 200, await job.run(body.pcm, controller.signal));
+      reply(response, 200, await job.run(pcm, controller.signal));
     } catch (error) {
       const status = failureStatus(error);
       this.onError?.(String(status));
@@ -199,6 +216,8 @@ export async function startSttServer(options: SttServerOptions): Promise<SttServ
     reply(response, 404, { error: 'not found' });
   });
   server.requestTimeout = REQUEST_TIMEOUT_MS;
+  server.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS;
+  server.headersTimeout = HEADERS_TIMEOUT_MS;
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(options.port, options.host, () => resolve());

@@ -70,11 +70,16 @@ export class TrayMenu {
     if (this.deps.platform !== 'linux') {
       return;
     }
+    if (this.activity.kind === previous.kind && this.activity === previous) {
+      return;
+    }
     if (this.activity.kind === 'idle' && previous.kind !== 'idle') {
       this.attachMenuWithFreshDevices();
       return;
     }
-    this.attachMenu();
+    if (this.activity.kind !== previous.kind) {
+      this.attachMenu();
+    }
   }
 
   destroy(): void {

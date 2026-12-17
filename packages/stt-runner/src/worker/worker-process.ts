@@ -57,13 +57,23 @@ export class WorkerProcess {
     return this.exited && !this.stopped;
   }
 
-  request(frame: Uint8Array): Promise<string> {
+  request(frame: Uint8Array | readonly Uint8Array[]): Promise<string> {
     if (!this.alive) {
       return Promise.reject(new TranscribeCliError('exit', 'transcribe worker is not running'));
     }
     return new Promise<string>((resolve, reject) => {
       this.pending.push({ resolve, reject });
-      this.child.stdin.write(frame);
+      if (frame instanceof Uint8Array) {
+        this.child.stdin.write(frame);
+        return;
+      }
+      this.child.stdin.cork();
+      for (const part of frame) {
+        if (part.byteLength > 0) {
+          this.child.stdin.write(part);
+        }
+      }
+      this.child.stdin.uncork();
     });
   }
 

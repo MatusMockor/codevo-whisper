@@ -1,8 +1,9 @@
+import { useMemo } from 'react';
 import { speakerName, type SpeakerNames, type Turn } from '../../shared/meetings';
 import { speakerTimeline } from './speaker-lanes';
 
 export function SpeakerTimeline({ turns, durationMs, names }: { turns: readonly Turn[]; durationMs: number; names: SpeakerNames }) {
-  const { lanes, marks } = speakerTimeline(turns, durationMs);
+  const { lanes, marks } = useMemo(() => speakerTimeline(turns, durationMs), [turns, durationMs]);
   if (lanes.length === 0) {
     return null;
   }

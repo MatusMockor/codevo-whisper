@@ -10,7 +10,7 @@ export {
 } from './noise/handshake-state';
 export { NoiseError } from './noise/noise-error';
 export type { HandshakePattern } from './noise/patterns';
-export { generateKeyPair, publicKeyOf, type KeyPair } from './noise/primitives';
+export { generateKeyPair, publicKeyOf, setAeadProvider, type AeadProvider, type KeyPair } from './noise/primitives';
 export { ERROR_CODES, isErrorCode, ProtocolError, type ErrorCode } from './errors';
 export { decodeOpeningFrame, encodeOpeningFrame, HandshakeMode, PROLOGUE_PAIR, PROLOGUE_SESSION, type OpeningFrame } from './framing';
 export { MAX_PLAINTEXT } from './limits';

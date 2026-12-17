@@ -23,7 +23,15 @@ async function readLimited(response: Response, maxBytes: number): Promise<Uint8A
     }
     chunks.push(next.value);
   }
-  return Buffer.concat(chunks);
+  return chunks.length === 1 ? chunks[0]! : Buffer.concat(chunks, total);
+}
+
+export async function drainLimited(response: Response, maxBytes: number): Promise<void> {
+  try {
+    await readLimited(response, maxBytes);
+  } catch {
+    await response.body?.cancel().catch(() => undefined);
+  }
 }
 
 export async function readLimitedJson(response: Response, maxBytes: number): Promise<unknown> {

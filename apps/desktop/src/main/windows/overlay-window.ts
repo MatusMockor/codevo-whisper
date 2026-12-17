@@ -63,6 +63,7 @@ export class OverlayWindow {
   private window: BrowserWindow | null = null;
   private ready: Promise<BrowserWindow> | null = null;
   private latest: OverlayState = HIDDEN;
+  private lastIgnoreMouseEvents: boolean | null = null;
   private focusRestore: Promise<void> | null = null;
   private areas: readonly Rect[] = [];
   private readonly actions: Listeners<OverlayAction>;
@@ -116,7 +117,11 @@ export class OverlayWindow {
       return;
     }
     window.webContents.send(OVERLAY_CHANNELS.state, state);
-    window.setIgnoreMouseEvents(offered(state).length === 0);
+    const ignoreMouse = offered(state).length === 0;
+    if (this.lastIgnoreMouseEvents !== ignoreMouse) {
+      this.lastIgnoreMouseEvents = ignoreMouse;
+      window.setIgnoreMouseEvents(ignoreMouse);
+    }
     if (window.isVisible()) {
       return;
     }
@@ -175,6 +180,7 @@ export class OverlayWindow {
   private forget(): void {
     this.window = null;
     this.ready = null;
+    this.lastIgnoreMouseEvents = null;
   }
 
   private handleAction(event: IpcMainEvent, payload: unknown): void {

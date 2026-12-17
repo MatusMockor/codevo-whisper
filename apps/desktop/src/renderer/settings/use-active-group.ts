@@ -20,13 +20,26 @@ export function useActiveGroup(root: RefObject<HTMLElement | null>, revision: st
     if (element === null || element === undefined || scroller === null || scroller === undefined) {
       return;
     }
+    let raf = 0;
     const update = (): void => {
+      raf = 0;
       const atEnd = scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - END_SLACK;
-      setActive(pickActiveGroup(groupPositions(element), scroller.getBoundingClientRect().top + SPY_LINE, atEnd));
+      const next = pickActiveGroup(groupPositions(element), scroller.getBoundingClientRect().top + SPY_LINE, atEnd);
+      setActive((current) => (current === next ? current : next));
+    };
+    const onScroll = (): void => {
+      if (raf === 0) {
+        raf = requestAnimationFrame(update);
+      }
     };
     update();
-    scroller.addEventListener('scroll', update, { passive: true });
-    return () => scroller.removeEventListener('scroll', update);
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      if (raf !== 0) {
+        cancelAnimationFrame(raf);
+      }
+    };
   }, [root, revision]);
   return active;
 }

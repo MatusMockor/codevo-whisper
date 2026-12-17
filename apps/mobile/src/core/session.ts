@@ -12,6 +12,7 @@ type SessionState = 'recording' | 'finishing' | 'finished' | 'cancelled' | 'fail
 export class MobileSession {
   private state: SessionState = 'recording';
   private queue: Uint8Array[] = [];
+  private head = 0;
   private queuedBytes = 0;
   private paused = false;
   private finishSent = false;
@@ -42,7 +43,7 @@ export class MobileSession {
       (message) => this.receive(message),
       (error) => this.fail(error),
     );
-    this.send({ type: 'start', sessionId, language });
+    this.send({ type: 'start', sessionId, language, partials: false });
     if (this.active()) {
       this.deadline = setTimeout(() => this.fail(new Error('Recording exceeded five minutes')), 300_000);
     }
@@ -64,8 +65,12 @@ export class MobileSession {
       this.fail(new Error('Audio queue full. Recording stopped.'));
       return;
     }
-    this.queue.push(pcm.slice());
+    this.queue.push(pcm);
     this.queuedBytes += pcm.length;
+    if (this.queuedBytes >= 3200) {
+      this.pump();
+      return;
+    }
     this.schedule();
   }
 
@@ -74,7 +79,7 @@ export class MobileSession {
       this.state = 'finishing';
       clearTimeout(this.deadline);
       this.deadline = setTimeout(() => this.fail(new Error('Server did not finish in time')), 60_000);
-      this.schedule();
+      this.pump();
     }
     return this.result;
   }
@@ -112,39 +117,82 @@ export class MobileSession {
   }
 
   private take(size: number): Uint8Array {
+    const first = this.queue[this.head];
+    if (first === undefined) {
+      throw new Error('Audio queue invariant');
+    }
+    if (first.length === size) {
+      this.head += 1;
+      this.queuedBytes -= size;
+      this.compactQueue();
+      return first;
+    }
+    if (first.length > size) {
+      const slice = first.subarray(0, size);
+      this.queue[this.head] = first.subarray(size);
+      this.queuedBytes -= size;
+      return slice;
+    }
     const frame = new Uint8Array(size);
     let offset = 0;
     while (offset < size) {
-      const head = this.queue.shift();
+      const head = this.queue[this.head];
       if (head === undefined) {
         throw new Error('Audio queue invariant');
       }
       const count = Math.min(head.length, size - offset);
-      frame.set(head.subarray(0, count), offset);
+      frame.set(count === head.length ? head : head.subarray(0, count), offset);
       offset += count;
-      if (count < head.length) {
-        this.queue.unshift(head.subarray(count));
+      if (count === head.length) {
+        this.head += 1;
+        continue;
       }
+      this.queue[this.head] = head.subarray(count);
     }
     this.queuedBytes -= size;
+    this.compactQueue();
     return frame;
+  }
+
+  private compactQueue(): void {
+    if (this.head >= this.queue.length) {
+      this.queue = [];
+      this.head = 0;
+      return;
+    }
+    if (this.head >= 32) {
+      this.queue = this.queue.slice(this.head);
+      this.head = 0;
+    }
   }
 
   private pump(): void {
     if (!this.active()) {
       return;
     }
-    if (this.paused || this.channel.bufferedAmount > 64_000) {
-      this.schedule();
-      return;
+    if (this.timer !== undefined) {
+      clearTimeout(this.timer);
+      this.timer = undefined;
     }
-    const minimum = this.state === 'finishing' ? 1 : 640;
-    if (this.queuedBytes >= minimum) {
-      this.send({ type: 'audio', pcm: this.take(Math.min(3200, this.queuedBytes)) });
+    while (this.active()) {
+      if (this.paused || this.channel.bufferedAmount > 64_000) {
+        this.schedule();
+        return;
+      }
+      const minimum = this.state === 'finishing' ? 1 : 640;
+      if (this.queuedBytes >= minimum) {
+        this.send({ type: 'audio', pcm: this.take(Math.min(3200, this.queuedBytes)) });
+        continue;
+      }
+      break;
+    }
+    if (!this.active()) {
+      return;
     }
     if (this.state === 'finishing' && this.queuedBytes === 0 && !this.finishSent) {
       this.finishSent = true;
       this.send({ type: 'finish' });
+      return;
     }
     if (this.queuedBytes > 0) {
       this.schedule();
@@ -161,7 +209,9 @@ export class MobileSession {
     }
     if (message.type === 'flow') {
       this.paused = message.paused;
-      this.schedule();
+      if (!this.paused) {
+        this.pump();
+      }
       return;
     }
     if (!('sessionId' in message) || message.sessionId !== this.sessionId) {
@@ -210,6 +260,7 @@ export class MobileSession {
     clearTimeout(this.timer);
     clearTimeout(this.deadline);
     this.queue = [];
+    this.head = 0;
     this.queuedBytes = 0;
     this.channel.close();
   }

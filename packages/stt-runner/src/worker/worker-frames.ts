@@ -45,34 +45,63 @@ function decodeText(bytes: Uint8Array): string {
   }
 }
 
-export function encodeWorkerRequest(language: TranscribeLanguage, pcm: Uint8Array, vocabulary: readonly string[] = []): Uint8Array {
+export function encodeWorkerRequestParts(
+  language: TranscribeLanguage,
+  pcm: Uint8Array,
+  vocabulary: readonly string[] = [],
+): readonly Uint8Array[] {
   const tag = languageTag(language);
   const { samples, audio } = boundedAudio(pcm);
-  const header = Buffer.alloc(1 + tag.length + 4);
-  header[0] = tag.length;
-  tag.copy(header, 1);
-  header.writeUInt32LE(samples, 1 + tag.length);
-  if (vocabulary.length === 0) return Buffer.concat([header, audio]);
-  if (vocabulary.length > MAX_VOCABULARY_TERMS) throw new RangeError('a worker request holds at most 100 vocabulary terms');
-  const terms = vocabulary.map((term) => {
+  if (vocabulary.length === 0) {
+    const header = Buffer.allocUnsafe(1 + tag.length + 4);
+    header[0] = tag.length;
+    tag.copy(header, 1);
+    header.writeUInt32LE(samples, 1 + tag.length);
+    return [header, audio];
+  }
+  if (vocabulary.length > MAX_VOCABULARY_TERMS) {
+    throw new RangeError('a worker request holds at most 100 vocabulary terms');
+  }
+  let termsBytes = 0;
+  const encodedTerms: Buffer[] = new Array<Buffer>(vocabulary.length);
+  for (let index = 0; index < vocabulary.length; index += 1) {
+    const term = vocabulary[index]!;
     if (!isVocabularyTerm(term)) {
       throw new RangeError('invalid worker vocabulary term');
     }
     const bytes = Buffer.from(term, 'utf8');
-    const length = Buffer.alloc(2);
-    length.writeUInt16LE(bytes.length);
-    return Buffer.concat([length, bytes]);
-  });
-  return Buffer.concat([Buffer.from([255]), header, Buffer.from([terms.length]), ...terms, audio]);
+    encodedTerms[index] = bytes;
+    termsBytes += 2 + bytes.length;
+  }
+  const header = Buffer.allocUnsafe(1 + 1 + tag.length + 4 + 1 + termsBytes);
+  let offset = 0;
+  header[offset++] = 255;
+  header[offset++] = tag.length;
+  tag.copy(header, offset);
+  offset += tag.length;
+  header.writeUInt32LE(samples, offset);
+  offset += 4;
+  header[offset++] = encodedTerms.length;
+  for (const bytes of encodedTerms) {
+    header.writeUInt16LE(bytes.length, offset);
+    offset += 2;
+    bytes.copy(header, offset);
+    offset += bytes.length;
+  }
+  return [header, audio];
+}
+
+export function encodeWorkerRequest(language: TranscribeLanguage, pcm: Uint8Array, vocabulary: readonly string[] = []): Uint8Array {
+  return Buffer.concat(encodeWorkerRequestParts(language, pcm, vocabulary));
 }
 
 export class WorkerReplyReader {
-  private buffer = Buffer.alloc(0);
+  private buffer: Buffer = Buffer.alloc(0);
 
   constructor(private readonly maxTextBytes: number) {}
 
   push(chunk: Buffer): WorkerReply[] {
-    this.buffer = Buffer.concat([this.buffer, chunk]);
+    this.buffer = this.buffer.length === 0 ? chunk : Buffer.concat([this.buffer, chunk]);
     const replies: WorkerReply[] = [];
     for (let reply = this.next(); reply !== null; reply = this.next()) {
       replies.push(reply);
@@ -96,7 +125,8 @@ export class WorkerReplyReader {
       return null;
     }
     const text = decodeText(this.buffer.subarray(HEADER_BYTES, HEADER_BYTES + length));
-    this.buffer = this.buffer.subarray(HEADER_BYTES + length);
+    const remaining = HEADER_BYTES + length;
+    this.buffer = remaining === this.buffer.length ? Buffer.alloc(0) : this.buffer.subarray(remaining);
     return { status, text };
   }
 }

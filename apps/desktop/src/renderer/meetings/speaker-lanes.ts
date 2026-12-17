@@ -34,15 +34,26 @@ function span(turn: Turn, totalMs: number): LaneSpan {
 }
 
 export function speakerTimeline(turns: readonly Turn[], durationMs: number): SpeakerTimeline {
-  const totalMs = Math.max(durationMs, ...turns.map((turn) => turn.t1Ms));
+  let totalMs = durationMs;
+  for (let index = 0; index < turns.length; index += 1) {
+    const t1 = turns[index]!.t1Ms;
+    if (t1 > totalMs) totalMs = t1;
+  }
   if (turns.length === 0 || totalMs <= 0) {
     return { lanes: [], marks: [] };
   }
-  const speakers = [...new Set(turns.map((turn) => turn.speaker))].sort((a, b) => laneOrder(speakerTone(a)) - laneOrder(speakerTone(b)));
-  const lanes = speakers.map((speaker) => ({
-    speaker,
-    tone: speakerTone(speaker),
-    spans: turns.filter((turn) => turn.speaker === speaker).map((turn) => span(turn, totalMs)),
-  }));
+  const bySpeaker = new Map<string, LaneSpan[]>();
+  for (let index = 0; index < turns.length; index += 1) {
+    const turn = turns[index]!;
+    let spans = bySpeaker.get(turn.speaker);
+    if (spans === undefined) {
+      spans = [];
+      bySpeaker.set(turn.speaker, spans);
+    }
+    spans.push(span(turn, totalMs));
+  }
+  const lanes: SpeakerLane[] = [...bySpeaker.entries()]
+    .map(([speaker, spans]) => ({ speaker, tone: speakerTone(speaker), spans }))
+    .sort((a, b) => laneOrder(a.tone) - laneOrder(b.tone));
   return { lanes, marks: MARK_FRACTIONS.map((fraction) => formatClock(totalMs * fraction)) };
 }

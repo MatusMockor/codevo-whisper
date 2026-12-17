@@ -33,8 +33,9 @@ interface VoiceNative extends TurboModule {
   requestMicrophone?(): Promise<boolean>;
 }
 export const native = TurboModuleRegistry.getEnforcing<VoiceNative>('CodevoVoice');
+const voiceEmitter = new NativeEventEmitter(native);
 export function subscribeLanguage(receive: (language: Language) => void, fail: () => void): () => void {
-  const subscription = new NativeEventEmitter(native).addListener('CodevoLanguageChanged', (value: unknown) => {
+  const subscription = voiceEmitter.addListener('CodevoLanguageChanged', (value: unknown) => {
     try {
       receive(parseLanguage(value));
     } catch {
@@ -56,6 +57,7 @@ interface SocketNative extends TurboModule {
   close(id: string): void;
 }
 const socketNative = TurboModuleRegistry.getEnforcing<SocketNative>('CodevoSocket');
+const socketEmitter = new NativeEventEmitter(socketNative);
 let nextSocket = 0;
 export const openWire: OpenWire = (endpoint) => {
   if (new URL(endpoint).protocol !== 'wss:' && Platform.OS === 'ios') {
@@ -67,6 +69,7 @@ export const openWire: OpenWire = (endpoint) => {
   let sending = false;
   let buffered = 0;
   const queue: Uint8Array[] = [];
+  let queueHead = 0;
   let subscription: { remove(): void } | undefined;
   let events: Parameters<ReturnType<OpenWire>['subscribe']>[0] | undefined;
   const close = () => {
@@ -74,6 +77,7 @@ export const openWire: OpenWire = (endpoint) => {
     closed = true;
     subscription?.remove();
     queue.length = 0;
+    queueHead = 0;
     buffered = 0;
     socketNative.close(id);
   };
@@ -84,8 +88,17 @@ export const openWire: OpenWire = (endpoint) => {
   };
   const pump = () => {
     if (closed || !opened || sending) return;
-    const bytes = queue.shift();
+    const bytes = queue[queueHead];
     if (bytes === undefined) return;
+    queueHead += 1;
+    if (queueHead >= queue.length) {
+      queue.length = 0;
+      queueHead = 0;
+    }
+    if (queueHead >= 32) {
+      queue.splice(0, queueHead);
+      queueHead = 0;
+    }
     sending = true;
     void socketNative.send(id, base64.encode(bytes)).then(() => {
       if (closed) return;
@@ -102,14 +115,14 @@ export const openWire: OpenWire = (endpoint) => {
         throw new Error('Socket queue full or closed');
       }
       buffered += bytes.length;
-      queue.push(bytes.slice());
+      queue.push(bytes);
       pump();
     },
     close,
     subscribe(receive) {
       if (closed || events !== undefined) throw new Error('Socket already subscribed or closed');
       events = receive;
-      subscription = new NativeEventEmitter(socketNative).addListener('CodevoSocketEvent', (value: unknown) => {
+      subscription = socketEmitter.addListener('CodevoSocketEvent', (value: unknown) => {
         if (closed || typeof value !== 'object' || value === null || !('id' in value) || value.id !== id) return;
         if ('type' in value && value.type === 'frame' && 'data' in value && typeof value.data === 'string' && value.data.length <= 87_380) {
           try {
@@ -158,7 +171,7 @@ function parseEvent(value: unknown): VoiceEvent {
   throw new Error('Invalid audio bridge event');
 }
 export function subscribeVoice(receive: (event: VoiceEvent) => void, fail: () => void): () => void {
-  const subscription = new NativeEventEmitter(native).addListener('CodevoVoiceEvent', (value: unknown) => {
+  const subscription = voiceEmitter.addListener('CodevoVoiceEvent', (value: unknown) => {
     try {
       receive(parseEvent(value));
     } catch {

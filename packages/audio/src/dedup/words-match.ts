@@ -18,7 +18,11 @@ export function normalizedWordsMatch(a: string, b: string): boolean {
   if (a === b) {
     return true;
   }
-  return editDistance(a, b) <= allowedEdits(Math.min(a.length, b.length));
+  const maxEdits = allowedEdits(Math.min(a.length, b.length));
+  if (maxEdits === 0 || Math.abs(a.length - b.length) > maxEdits) {
+    return false;
+  }
+  return editDistance(a, b) <= maxEdits;
 }
 
 const MIN_SHARED_STEM = 4;

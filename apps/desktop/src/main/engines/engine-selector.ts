@@ -8,6 +8,7 @@ const NOT_READY: Preparation = { ready: false };
 const TERMINAL_REASONS: ReadonlySet<EngineUnavailableReason> = new Set(['server-repair-needed']);
 
 const EAGER_ENGINES: ReadonlySet<EngineId> = new Set(['local']);
+const EAGER_FALLBACK_GRACE_MS = 100;
 
 function availability(preparation: Preparation): EngineAvailability {
   if (preparation.ready) {
@@ -16,7 +17,12 @@ function availability(preparation: Preparation): EngineAvailability {
   return preparation.reason !== undefined && TERMINAL_REASONS.has(preparation.reason) ? 'blocked' : 'unavailable';
 }
 
-type Candidate = { engine: TranscriptionEngine; preparation: Promise<Preparation> | null };
+type DeferredPreparation = {
+  get(): Promise<Preparation>;
+  cancel(): void;
+};
+
+type Candidate = { engine: TranscriptionEngine; deferred: DeferredPreparation | null };
 
 function releaseReady(preparation: Promise<Preparation> | null): void {
   void preparation?.then(
@@ -29,6 +35,35 @@ function releaseReady(preparation: Promise<Preparation> | null): void {
   );
 }
 
+function scheduleEager(engine: TranscriptionEngine, selection: LanguageSelection | undefined): DeferredPreparation {
+  let started: Promise<Preparation> | null = null;
+  let cancelled = false;
+  const start = (): Promise<Preparation> => {
+    if (started === null) {
+      started = engine.prepare(selection);
+      started.catch(() => undefined);
+    }
+    return started;
+  };
+  const timer = setTimeout(() => {
+    if (!cancelled) {
+      void start();
+    }
+  }, EAGER_FALLBACK_GRACE_MS);
+  timer.unref();
+  return {
+    get: () => {
+      clearTimeout(timer);
+      return start();
+    },
+    cancel: () => {
+      cancelled = true;
+      clearTimeout(timer);
+      releaseReady(started);
+    },
+  };
+}
+
 export class EngineSelector {
   constructor(private readonly engines: readonly TranscriptionEngine[]) {}
 
@@ -36,9 +71,9 @@ export class EngineSelector {
     const candidates = this.candidates(order, selection);
     let primary: Preparation | null = null;
     for (const [index, candidate] of candidates.entries()) {
-      const preparation = await (candidate.preparation ?? candidate.engine.prepare(selection));
+      const preparation = await (candidate.deferred !== null ? candidate.deferred.get() : candidate.engine.prepare(selection));
       if (stopsRoute(availability(preparation))) {
-        candidates.slice(index + 1).forEach((rest) => releaseReady(rest.preparation));
+        candidates.slice(index + 1).forEach((rest) => rest.deferred?.cancel());
         return preparation;
       }
       primary ??= preparation;
@@ -53,11 +88,9 @@ export class EngineSelector {
         return [];
       }
       if (index === 0 || !EAGER_ENGINES.has(id)) {
-        return [{ engine, preparation: null }];
+        return [{ engine, deferred: null }];
       }
-      const preparation = engine.prepare(selection);
-      preparation.catch(() => undefined);
-      return [{ engine, preparation }];
+      return [{ engine, deferred: scheduleEager(engine, selection) }];
     });
   }
 }

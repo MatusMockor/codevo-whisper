@@ -19,6 +19,7 @@ export class DeviceGuardedTranscriber implements SegmentTranscriber<GatewayConte
   }
 
   async transcribe(job: TranscriptionJob<GatewayContext>, signal: AbortSignal): Promise<string> {
+    signal.throwIfAborted();
     if (!this.inferences.take(job.deviceId)) {
       throw new ProtocolError('busy', 'too many transcriptions started by this device');
     }

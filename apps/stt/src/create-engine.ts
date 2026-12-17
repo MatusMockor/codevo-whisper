@@ -76,7 +76,13 @@ export function createEngine(config: SttConfig, options: EngineOptions): Engine 
   const alternative = (model: CatalogModel): OnDemandTranscriptionModel => {
     const transcriber = new LoadableTranscriber(() => factory.transcriber({ model: model.target, backend: config.backend }));
     loadables.push(transcriber);
-    return new OnDemandTranscriptionModel(model.id, model.name, { transcriber, jobs: JOBS_BY_FAMILY[model.family](transcriber, language), inventory, residency });
+    return new OnDemandTranscriptionModel(model.id, model.name, {
+      transcriber,
+      jobs: JOBS_BY_FAMILY[model.family](transcriber, language),
+      inventory,
+      residency,
+      idleUnloadMs: config.idleUnloadMs ?? 0,
+    });
   };
   const router = language.routerFor(verbatim);
   const models = new TranscriptionModelCatalog(new ResidentTranscriptionModel(catalog.primary.id, catalog.primary.name, new RoutedJobs(verbatim, router)), catalog.alternatives.map(alternative));

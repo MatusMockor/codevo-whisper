@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { OutputAudioView } from '../../shared/recording-audio';
 import type { Settings } from '../../shared/settings';
 import { Switch } from '../components/Switch';
@@ -41,6 +41,51 @@ function outputNote(state: OutputState): string {
   }
 }
 
+function VolumeSlider({ value, disabled }: { value: number; disabled: boolean }) {
+  const [draft, setDraft] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const shown = draft ?? value;
+
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  const commit = (next: number): void => {
+    clearTimeout(timer.current);
+    saveSettings({ feedbackVolume: next }, () => setDraft(null));
+  };
+
+  return (
+    <div className="feedback-volume">
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        aria-labelledby="set-feedback-volume"
+        disabled={disabled}
+        value={shown}
+        onChange={(event) => {
+          const next = event.target.valueAsNumber;
+          setDraft(next);
+          clearTimeout(timer.current);
+          timer.current = setTimeout(() => commit(next), 120);
+        }}
+        onPointerUp={() => {
+          if (draft !== null) commit(draft);
+        }}
+        onBlur={() => {
+          if (draft !== null) commit(draft);
+        }}
+      />
+      <output aria-live="polite">{shown} %</output>
+    </div>
+  );
+}
+
 export function AudioFeedbackRows({ settings }: { settings: Settings }) {
   const state = useOutputAudio();
   const available = state.kind === 'available';
@@ -63,10 +108,7 @@ export function AudioFeedbackRows({ settings }: { settings: Settings }) {
         </select>
       </SettingsRow>
       <SettingsRow id="feedback-volume" title="Hlasitosť" titleId="set-feedback-volume" description="Hlasitosť zvukovej odozvy. Nemení hlasitosť systému.">
-        <div className="feedback-volume">
-          <input type="range" min="0" max="100" step="1" aria-labelledby="set-feedback-volume" disabled={disabled} value={settings.feedbackVolume} onChange={(event) => saveSettings({ feedbackVolume: event.target.valueAsNumber })} />
-          <output aria-live="polite">{settings.feedbackVolume} %</output>
-        </div>
+        <VolumeSlider value={settings.feedbackVolume} disabled={disabled} />
       </SettingsRow>
     </>
   );

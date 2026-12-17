@@ -14,16 +14,24 @@ export class FinalDecisionExecutor implements DecisionExecutor {
   ) {}
 
   async unsure(segment: RoutedSegment): Promise<RoutedTranscript> {
-    const { pcm, language, signal } = segment;
-    const verbatim = await recoverUnlessAborted<RoutedTranscript | null>(this.models.verbatim(pcm, 'verbatim-unsure', signal), signal, () => Promise.resolve(null));
+    const { pcm, language, signal, vocabulary, verbatim: inFlight } = segment;
+    const verbatim = await recoverUnlessAborted<RoutedTranscript | null>(
+      this.models.verbatim(pcm, 'verbatim-unsure', signal, vocabulary, inFlight),
+      signal,
+      () => Promise.resolve(null),
+    );
     if (verbatim === null) {
-      return this.models.conditioned(pcm, language, 'conditioned', signal);
+      return this.models.conditioned(pcm, language, 'conditioned', signal, vocabulary);
     }
     if (this.orthography.isConsistent(verbatim.text, segment.selection)) {
       return verbatim;
     }
     const fallback: RoutedTranscript = { text: verbatim.text, language: null, route: 'verbatim-fallback' };
-    const fixed = await recoverUnlessAborted(this.models.conditioned(pcm, language, 'conditioned-fix', signal), signal, () => Promise.resolve(fallback));
+    const fixed = await recoverUnlessAborted(
+      this.models.conditioned(pcm, language, 'conditioned-fix', signal, vocabulary),
+      signal,
+      () => Promise.resolve(fallback),
+    );
     if (fixed.text.trim() === '' && verbatim.text.trim() !== '') {
       return fallback;
     }
@@ -31,7 +39,7 @@ export class FinalDecisionExecutor implements DecisionExecutor {
   }
 
   async confident(segment: RoutedSegment): Promise<RoutedTranscript> {
-    const { conditioned, verbatim } = await this.models.both(segment.pcm, segment.language, segment.signal);
+    const { conditioned, verbatim } = await this.models.both(segment.pcm, segment.language, segment.signal, segment.vocabulary, segment.verbatim);
     if (segment.signal.aborted && (conditioned.status === 'rejected' || verbatim.status === 'rejected')) {
       throw segment.signal.reason;
     }

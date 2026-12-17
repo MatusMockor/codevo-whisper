@@ -7,11 +7,6 @@ export const MAX_LANGUAGE_ID_REPLY_BYTES = 2048;
 
 const REPLY_LINE = /^([a-z]{2,3}) (\S+)$/;
 
-function codeEntry(code: LanguageCode): Buffer {
-  const bytes = Buffer.from(code, 'ascii');
-  return Buffer.concat([Buffer.from([bytes.length]), bytes]);
-}
-
 function replyRow(line: string): ScoreRow | undefined {
   const match = REPLY_LINE.exec(line);
   if (match === null) {
@@ -20,12 +15,28 @@ function replyRow(line: string): ScoreRow | undefined {
   return { code: match[1] ?? '', p: parseProbability(match[2] ?? '') };
 }
 
-export function encodeLanguageIdRequest(allowed: readonly LanguageCode[], pcm: Uint8Array): Uint8Array {
+export function encodeLanguageIdRequestParts(allowed: readonly LanguageCode[], pcm: Uint8Array): readonly Uint8Array[] {
   assertLanguageSet(allowed);
   const { samples, audio } = boundedAudio(pcm);
-  const count = Buffer.alloc(4);
-  count.writeUInt32LE(samples);
-  return Buffer.concat([Buffer.from([LANGUAGE_ID_FRAME, allowed.length]), ...allowed.map(codeEntry), count, audio]);
+  let headerBytes = 2 + 4;
+  for (const code of allowed) {
+    headerBytes += 1 + code.length;
+  }
+  const header = Buffer.allocUnsafe(headerBytes);
+  let offset = 0;
+  header[offset++] = LANGUAGE_ID_FRAME;
+  header[offset++] = allowed.length;
+  for (const code of allowed) {
+    header[offset++] = code.length;
+    header.write(code, offset, 'ascii');
+    offset += code.length;
+  }
+  header.writeUInt32LE(samples, offset);
+  return [header, audio];
+}
+
+export function encodeLanguageIdRequest(allowed: readonly LanguageCode[], pcm: Uint8Array): Uint8Array {
+  return Buffer.concat(encodeLanguageIdRequestParts(allowed, pcm));
 }
 
 export function parseLanguageIdReply(text: string, allowed: readonly LanguageCode[]): LanguageScore[] {

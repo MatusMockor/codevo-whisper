@@ -66,17 +66,14 @@ export async function runRecording(
   }, cancel);
   try {
     onState('Connecting');
-    if (!(await native.ready(runId))) {
+    const [isReady, stored, rawLanguage] = await Promise.all([native.ready(runId), vault.load(), native.runLanguage(runId)]);
+    if (!isReady || abort.signal.aborted) {
       throw new Error('Recording cancelled');
     }
-    const stored = await vault.load();
     if (stored === null) {
       throw new Error('Open Codevo Voice and pair a server first');
     }
-    if (abort.signal.aborted) {
-      throw new Error('Recording cancelled');
-    }
-    const language = parseLanguage(await native.runLanguage(runId));
+    const language = parseLanguage(rawLanguage);
     session = await startSession(parsePairing(stored), runId, language, openWire, abort.signal);
     void session.completion.catch(() => {
       rejectEnd(new Error('Server session failed'));

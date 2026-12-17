@@ -5,6 +5,7 @@ export interface CapabilityLookup {
   current(): SttCapabilityReport;
   supports(languages: readonly DictationLanguage[]): boolean;
   offersModel(id: string): boolean;
+  isDefaultModel?(id: string): boolean;
   routesLanguages(model: string | null): boolean;
 }
 
@@ -28,6 +29,10 @@ export class SttCapabilityCache implements RefreshableCapabilities {
 
   offersModel(id: string): boolean {
     return this.report.transcriptionModels.some((model) => model.id === id && model.available);
+  }
+
+  isDefaultModel(id: string): boolean {
+    return this.report.transcriptionModels.some((model) => model.id === id && model.default);
   }
 
   routesLanguages(model: string | null): boolean {

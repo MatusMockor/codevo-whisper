@@ -206,7 +206,9 @@ export class InsertionService {
       this.logger.error('The paste failed, the transcript stays on the clipboard', error);
       return 'copied-paste-failed';
     }
-    await this.sleep(RESTORE_DELAY_MS);
+    if (output.clipboardPolicy === 'restore' || output.autoSubmit !== 'off') {
+      await this.sleep(RESTORE_DELAY_MS);
+    }
     if (output.clipboardPolicy === 'restore') {
       await this.helper.restoreClipboard(text).catch((error: unknown) => {
         this.logger.error('The clipboard could not be restored after the paste', error);

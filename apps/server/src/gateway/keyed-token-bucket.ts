@@ -11,11 +11,24 @@ export class KeyedTokenBucket {
   ) {}
 
   take(key: string, amount = 1): boolean {
-    const available = this.available(key);
+    const now = this.clock();
+    const bucket = this.buckets.get(key);
+    let available = this.limits.capacity;
+    if (bucket !== undefined) {
+      available = Math.min(this.limits.capacity, bucket.tokens + (Math.max(0, now - bucket.updatedAt) / 1000) * this.limits.perSecond);
+    }
     if (amount > available) {
       return false;
     }
-    this.buckets.set(key, { tokens: available - amount, updatedAt: this.clock() });
+    if (bucket !== undefined) {
+      bucket.tokens = available - amount;
+      bucket.updatedAt = now;
+      return true;
+    }
+    if (this.buckets.size >= 64) {
+      this.prune(now);
+    }
+    this.buckets.set(key, { tokens: available - amount, updatedAt: now });
     return true;
   }
 
@@ -30,5 +43,14 @@ export class KeyedTokenBucket {
       return this.limits.capacity;
     }
     return refilled;
+  }
+
+  private prune(now: number): void {
+    for (const [key, bucket] of this.buckets) {
+      const refilled = bucket.tokens + (Math.max(0, now - bucket.updatedAt) / 1000) * this.limits.perSecond;
+      if (refilled >= this.limits.capacity) {
+        this.buckets.delete(key);
+      }
+    }
   }
 }

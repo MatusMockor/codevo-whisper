@@ -24,9 +24,12 @@ function declaredLength(response: Response): number | null {
   return Number.isFinite(total) ? total : null;
 }
 
+const STREAM_BUFFER_BYTES = 1024 * 1024;
+
 function hashing(hash: Hash, limit: number | undefined, onBytes: (bytes: number) => void): Transform {
   let seen = 0;
   return new Transform({
+    highWaterMark: STREAM_BUFFER_BYTES,
     transform(chunk: Buffer, _encoding, callback) {
       seen += chunk.length;
       if (limit !== undefined && seen > limit) {
@@ -57,7 +60,12 @@ async function stream(options: VerifiedDownloadOptions): Promise<{ digest: strin
     options.onProgress?.(seen, total);
   };
   const source = Readable.fromWeb(response.body);
-  await pipeline(source, hashing(hash, options.size, progress), createWriteStream(options.temp, { mode: 0o644, flush: true }), { signal: options.signal });
+  await pipeline(
+    source,
+    hashing(hash, options.size, progress),
+    createWriteStream(options.temp, { mode: 0o644, flush: true, highWaterMark: STREAM_BUFFER_BYTES }),
+    { signal: options.signal },
+  );
   return { digest: hash.digest('hex'), bytes };
 }
 
@@ -75,7 +83,8 @@ export async function downloadVerified(options: VerifiedDownloadOptions): Promis
     }
     await rename(options.temp, options.target);
     await syncDirectory(directory);
-  } finally {
-    await rm(options.temp, { force: true });
+  } catch (error) {
+    await rm(options.temp, { force: true }).catch(() => undefined);
+    throw error;
   }
 }

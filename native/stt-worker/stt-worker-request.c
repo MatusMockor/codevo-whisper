@@ -142,10 +142,11 @@ enum cw_parse_status cw_parse_langid_header(const uint8_t * data, size_t size, s
     return CW_PARSE_OK;
 }
 
-void cw_decode_samples(const uint8_t * data, uint32_t count, float * out) {
+void cw_decode_samples(const uint8_t * restrict data, uint32_t count, float * restrict out) {
+    const float scale = 1.0f / 32768.0f;
     for (uint32_t index = 0; index < count; ++index) {
-        const int32_t raw    = (int32_t) data[2 * (size_t) index] | ((int32_t) data[2 * (size_t) index + 1] << 8);
-        const int32_t signed_ = raw >= 32768 ? raw - 65536 : raw;
-        out[index]            = (float) signed_ / 32768.0f;
+        const uint16_t raw = (uint16_t) data[2 * (size_t) index] | ((uint16_t) data[2 * (size_t) index + 1] << 8);
+        const int16_t  sample = (int16_t) raw;
+        out[index]            = (float) sample * scale;
     }
 }

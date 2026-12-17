@@ -5,13 +5,15 @@ import type { MicrophoneSetting } from '../../shared/settings';
 
 const loadMicrophones = () => window.codevo.getMicrophones();
 
+const PEAK_DECAY = 0.85;
+const SILENCE_FLOOR = 0.002;
+const EMPTY_DEVICES: AudioDevice[] = [];
+
 export function useMicrophones(): AudioDevice[] {
-  return liveValueOr(useLiveValue('microphones-changed', loadMicrophones), []);
+  return liveValueOr(useLiveValue('microphones-changed', loadMicrophones), EMPTY_DEVICES);
 }
 
 export type MicrophoneLevel = { level: number; failed: boolean };
-
-const PEAK_DECAY = 0.85;
 
 export function useMicrophoneLevel(microphones: readonly MicrophoneSetting[]): MicrophoneLevel {
   const key = JSON.stringify(microphones);
@@ -19,7 +21,16 @@ export function useMicrophoneLevel(microphones: readonly MicrophoneSetting[]): M
 
   useEffect(() => {
     let active = true;
-    const unsubscribe = window.codevo.on('microphone-level', (rms) => setLevel((current) => ({ level: Math.max(rms, current.level * PEAK_DECAY), failed: false })));
+    const unsubscribe = window.codevo.on('microphone-level', (rms) =>
+      setLevel((current) => {
+        const raw = Math.max(rms, current.level * PEAK_DECAY);
+        const next = raw < SILENCE_FLOOR ? 0 : raw;
+        if (!current.failed && next === current.level) {
+          return current;
+        }
+        return { level: next, failed: false };
+      }),
+    );
     window.codevo.startMicrophoneMeter(JSON.parse(key) as MicrophoneSetting[]).catch((error: unknown) => {
       console.error('Opening the microphone meter failed', error);
       if (active) {

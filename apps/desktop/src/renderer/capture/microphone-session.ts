@@ -9,6 +9,51 @@ const SINKLESS_CONTEXT: AudioContextOptions & { sinkId: { type: 'none' } } = { s
 
 type WorkletMessage = { type: 'frame'; pcm: Uint8Array } | { type: 'level'; rms: number } | { type: 'flushed'; pcm: Uint8Array };
 
+type SharedAudioPool = {
+  context: AudioContext;
+  loaded: Promise<void>;
+  active: number;
+};
+
+let sharedPool: SharedAudioPool | null = null;
+
+async function acquireSharedContext(): Promise<AudioContext> {
+  if (sharedPool === null || sharedPool.context.state === 'closed') {
+    const context = new AudioContext(SINKLESS_CONTEXT);
+    const loaded = context.audioWorklet.addModule(workletUrl).catch((error: unknown) => {
+      if (sharedPool?.context === context) {
+        sharedPool = null;
+      }
+      void context.close().catch(() => undefined);
+      throw error;
+    });
+    sharedPool = { context, loaded, active: 0 };
+  }
+  const pool = sharedPool;
+  pool.active += 1;
+  try {
+    await pool.loaded;
+    if (pool.context.state !== 'running') {
+      await pool.context.resume();
+    }
+    return pool.context;
+  } catch (error) {
+    pool.active = Math.max(0, pool.active - 1);
+    throw error;
+  }
+}
+
+async function releaseSharedContext(context: AudioContext): Promise<void> {
+  if (sharedPool !== null && sharedPool.context === context) {
+    sharedPool.active = Math.max(0, sharedPool.active - 1);
+    if (sharedPool.active === 0 && context.state === 'running') {
+      await context.suspend().catch(() => undefined);
+    }
+    return;
+  }
+  await context.close().catch(() => undefined);
+}
+
 function audioConstraints(deviceId: string | null): MediaTrackConstraints {
   const processing = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
   if (deviceId === null) {
@@ -17,27 +62,25 @@ function audioConstraints(deviceId: string | null): MediaTrackConstraints {
   return { ...processing, deviceId: { exact: deviceId } };
 }
 
-async function release(stream: MediaStream, context: AudioContext): Promise<void> {
+function stopTracks(stream: MediaStream): void {
   for (const track of stream.getTracks()) {
     track.stop();
   }
-  await context.close().catch(() => undefined);
 }
 
-async function connect(stream: MediaStream, context: AudioContext, mode: CaptureMode): Promise<AudioWorkletNode> {
-  await context.audioWorklet.addModule(workletUrl);
+function connect(stream: MediaStream, context: AudioContext, mode: CaptureMode, emitLevels: boolean): { source: MediaStreamAudioSourceNode; node: AudioWorkletNode } {
   const node = new AudioWorkletNode(context, PCM_PROCESSOR_NAME, {
     numberOfInputs: 1,
     numberOfOutputs: 1,
     channelCount: 1,
     channelCountMode: 'explicit',
     channelInterpretation: 'speakers',
-    processorOptions: { emitFrames: mode === 'record' },
+    processorOptions: { emitFrames: mode === 'record', emitLevels },
   });
-  context.createMediaStreamSource(stream).connect(node);
+  const source = context.createMediaStreamSource(stream);
+  source.connect(node);
   node.connect(context.destination);
-  await context.resume();
-  return node;
+  return { source, node };
 }
 
 export class MicrophoneSession {
@@ -46,6 +89,7 @@ export class MicrophoneSession {
   private constructor(
     private readonly stream: MediaStream,
     private readonly context: AudioContext,
+    private readonly source: MediaStreamAudioSourceNode,
     private readonly node: AudioWorkletNode,
     private readonly sink: PcmSink,
     readonly fallback: boolean,
@@ -55,20 +99,28 @@ export class MicrophoneSession {
     };
   }
 
-  static async open(deviceId: string | null, mode: CaptureMode, sink: PcmSink): Promise<MicrophoneSession> {
+  static async open(deviceId: string | null, mode: CaptureMode, sink: PcmSink, emitLevels = true): Promise<MicrophoneSession> {
     const { value: stream, fallback } = await openWithFallback(
       (id) => navigator.mediaDevices.getUserMedia({ audio: audioConstraints(id), video: false }),
       deviceId,
     );
-    return MicrophoneSession.attach(stream, mode, sink, fallback);
+    return MicrophoneSession.attach(stream, mode, sink, fallback, emitLevels);
   }
 
-  static async attach(stream: MediaStream, mode: CaptureMode, sink: PcmSink, fallback = false): Promise<MicrophoneSession> {
-    const context = new AudioContext(SINKLESS_CONTEXT);
+  static async attach(stream: MediaStream, mode: CaptureMode, sink: PcmSink, fallback = false, emitLevels = true): Promise<MicrophoneSession> {
+    let context: AudioContext;
     try {
-      return new MicrophoneSession(stream, context, await connect(stream, context, mode), sink, fallback);
+      context = await acquireSharedContext();
     } catch (error) {
-      await release(stream, context);
+      stopTracks(stream);
+      throw error;
+    }
+    try {
+      const { source, node } = connect(stream, context, mode, emitLevels);
+      return new MicrophoneSession(stream, context, source, node, sink, fallback);
+    } catch (error) {
+      stopTracks(stream);
+      await releaseSharedContext(context);
       throw error;
     }
   }
@@ -85,8 +137,10 @@ export class MicrophoneSession {
       }
     } finally {
       this.node.port.onmessage = null;
+      this.source.disconnect();
       this.node.disconnect();
-      await release(this.stream, this.context);
+      stopTracks(this.stream);
+      await releaseSharedContext(this.context);
     }
   }
 

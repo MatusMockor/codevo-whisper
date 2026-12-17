@@ -1,6 +1,8 @@
 import { badMessage } from './errors';
 import { MessageTag } from './message-types';
 
+const UTF8_ENCODER = new TextEncoder();
+
 export function tagged(tag: MessageTag, body: Uint8Array): Uint8Array {
   const frame = new Uint8Array(body.length + 1);
   frame[0] = tag;
@@ -9,7 +11,7 @@ export function tagged(tag: MessageTag, body: Uint8Array): Uint8Array {
 }
 
 export function jsonFrame(value: object): Uint8Array {
-  return tagged(MessageTag.Json, new TextEncoder().encode(JSON.stringify(value)));
+  return tagged(MessageTag.Json, UTF8_ENCODER.encode(JSON.stringify(value)));
 }
 
 const TAGS = new Map<number, MessageTag>([

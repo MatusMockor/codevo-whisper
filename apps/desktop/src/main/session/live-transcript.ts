@@ -34,26 +34,32 @@ function clip(words: Word[]): Word[] {
 export class LiveTranscript {
   private readonly finals = new Map<number, string[]>();
   private readonly drafts = new Map<number, Draft>();
+  private cached: LiveText | null = null;
 
   apply(update: TranscriptUpdate): void {
     if (update.type === 'restart') {
       this.finals.clear();
       this.drafts.clear();
+      this.cached = null;
       return;
     }
     if (update.type === 'final') {
       this.finals.set(update.segmentId, wordsOf(update.text));
       this.drafts.delete(update.segmentId);
+      this.cached = null;
       return;
     }
     this.draft(update);
   }
 
   view(): LiveText {
+    if (this.cached !== null) {
+      return this.cached;
+    }
     const words = clip(this.words());
     const firstTentative = words.findIndex((word) => !word.solid);
     const split = firstTentative === -1 ? words.length : firstTentative;
-    return {
+    this.cached = {
       confirmed: words
         .slice(0, split)
         .map((word) => word.text)
@@ -63,6 +69,7 @@ export class LiveTranscript {
         .map((word) => word.text)
         .join(' '),
     };
+    return this.cached;
   }
 
   private draft(update: PartialUpdate): void {
@@ -75,6 +82,7 @@ export class LiveTranscript {
     }
     const words = wordsOf(update.text);
     this.drafts.set(update.segmentId, { revision: update.revision, words, stable: previous === undefined ? 0 : sharedPrefix(previous.words, words) });
+    this.cached = null;
   }
 
   private words(): Word[] {

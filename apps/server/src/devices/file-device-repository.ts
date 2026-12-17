@@ -1,3 +1,4 @@
+import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { equalBytes } from '../encoding';
 import { ensurePrivateDir, readPrivateFile, writePrivateFileAtomic } from '../storage/private-file';
@@ -7,13 +8,21 @@ import type { Device, DeviceRepository } from './device-repository';
 
 const FILE_NAME = 'devices.json';
 
+type CachedRegistry = { mtimeMs: number; size: number; ino: number; devices: Device[] };
+
 function copy(device: Device): Device {
   return { ...device, publicKey: Uint8Array.from(device.publicKey) };
+}
+
+function isMissing(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && error.code === 'ENOENT';
 }
 
 export class FileDeviceRepository implements DeviceRepository {
   private readonly file: string;
   private queue: Promise<unknown> = Promise.resolve();
+  private cache: CachedRegistry | null = null;
+  private dirEnsured = false;
 
   constructor(private readonly dataDir: string) {
     this.file = join(dataDir, FILE_NAME);
@@ -35,19 +44,19 @@ export class FileDeviceRepository implements DeviceRepository {
   }
 
   async findByPublicKey(publicKey: Uint8Array): Promise<Device | null> {
-    const devices = await this.serialized(() => this.read());
+    const devices = await this.loaded();
     const device = devices.find((candidate) => equalBytes(candidate.publicKey, publicKey));
     return device === undefined ? null : copy(device);
   }
 
   async findById(id: string): Promise<Device | null> {
-    const devices = await this.serialized(() => this.read());
+    const devices = await this.loaded();
     const device = devices.find((candidate) => candidate.id === id);
     return device === undefined ? null : copy(device);
   }
 
   async list(): Promise<Device[]> {
-    const devices = await this.serialized(() => this.read());
+    const devices = await this.loaded();
     return devices.map(copy);
   }
 
@@ -76,11 +85,35 @@ export class FileDeviceRepository implements DeviceRepository {
     }));
   }
 
+  private async loaded(): Promise<Device[]> {
+    const cached = this.cache;
+    if (cached !== null) {
+      try {
+        const info = await stat(this.file);
+        if (info.mtimeMs === cached.mtimeMs && info.size === cached.size && info.ino === cached.ino) {
+          return cached.devices;
+        }
+      } catch (error) {
+        if (isMissing(error)) {
+          this.cache = null;
+          return [];
+        }
+        throw error;
+      }
+    }
+    return this.serialized(() => this.read());
+  }
+
   private mutate<T>(change: (devices: Device[]) => { devices: Device[]; result: T }): Promise<T> {
     return this.serialized(async () => {
       const { devices, result } = change(await this.read());
-      await ensurePrivateDir(this.dataDir);
+      if (!this.dirEnsured) {
+        await ensurePrivateDir(this.dataDir);
+        this.dirEnsured = true;
+      }
       await writePrivateFileAtomic(this.file, encodeRegistry(devices));
+      const info = await stat(this.file);
+      this.cache = { mtimeMs: info.mtimeMs, size: info.size, ino: info.ino, devices };
       return result;
     });
   }
@@ -92,10 +125,27 @@ export class FileDeviceRepository implements DeviceRepository {
   }
 
   private async read(): Promise<Device[]> {
-    const text = await readPrivateFile(this.file, { requirePrivateMode: false });
-    if (text === null) {
-      return [];
+    const cached = this.cache;
+    try {
+      const info = await stat(this.file);
+      if (cached !== null && info.mtimeMs === cached.mtimeMs && info.size === cached.size && info.ino === cached.ino) {
+        return cached.devices;
+      }
+      const text = await readPrivateFile(this.file, { requirePrivateMode: false });
+      if (text === null) {
+        this.cache = null;
+        return [];
+      }
+      const devices = decodeRegistry(text);
+      this.cache = { mtimeMs: info.mtimeMs, size: info.size, ino: info.ino, devices };
+      return devices;
+    } catch (error) {
+      if (isMissing(error)) {
+        this.cache = null;
+        return [];
+      }
+      this.cache = null;
+      throw error;
     }
-    return decodeRegistry(text);
   }
 }

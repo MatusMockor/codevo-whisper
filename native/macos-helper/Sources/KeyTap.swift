@@ -124,7 +124,7 @@ final class KeyTap {
             return true
         }
         guard listening else { return false }
-        if type == .keyDown && !autorepeat && !wasPressed {
+        if type == .keyDown && !autorepeat && !wasPressed && !sessionShortcuts.isEmpty {
             let modifiers = ModifierKeys.normalized(flags: flags)
             let matches = sessionShortcuts.filter { $0.keycode == keycode && $0.modifiers.isSubset(of: modifiers) }
             for shortcut in matches {

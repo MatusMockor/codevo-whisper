@@ -1,5 +1,5 @@
 import { ProtocolError } from '@codevo-whisper/protocol';
-import { readLimitedJson } from './read-limited-json';
+import { drainLimited, readLimitedJson } from './read-limited-json';
 import { NO_CAPABILITIES, parseSttCapabilities, type SttCapabilities, type SttCapabilityReport } from './stt-capabilities';
 import { ModelLoadingError } from './model-loading-error';
 import type { ModelPreparation, SttClient, SttHealth, SttHealthCheck, SttRequest, SttTranscript } from './stt-client';
@@ -68,7 +68,7 @@ function transcribeUrl(baseUrl: string, request: SttRequest): URL {
 }
 
 async function discard(response: Response): Promise<void> {
-  await response.body?.cancel().catch(() => undefined);
+  await drainLimited(response, MAX_REFUSAL_BYTES);
 }
 
 function errorOf(body: unknown): string | null {
@@ -77,7 +77,7 @@ function errorOf(body: unknown): string | null {
 }
 
 async function refusalReason(response: Response, request: SttRequest): Promise<string | null> {
-  if (request.model === null) {
+  if (request.model === null && response.status !== 503) {
     await discard(response);
     return null;
   }
@@ -114,6 +114,7 @@ export class HttpSttClient implements SttClient, SttHealthCheck, SttCapabilities
     try {
       const response = await fetch(new URL('/health', this.baseUrl), { signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) });
       if (!response.ok) {
+        await discard(response);
         return 'DOWN';
       }
       return isBusy(await response.json()) ? 'BUSY' : 'UP';
