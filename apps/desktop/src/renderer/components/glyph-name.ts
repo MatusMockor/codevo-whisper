@@ -1,5 +1,8 @@
 export type GlyphName =
   | 'home'
+  | 'history'
+  | 'stats'
+  | 'update'
   | 'play'
   | 'meet'
   | 'server'

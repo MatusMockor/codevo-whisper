@@ -1,4 +1,4 @@
-export const PAGE_IDS = ['home', 'meetings', 'transcription', 'settings', 'privacy'] as const;
+export const PAGE_IDS = ['home', 'meetings', 'transcription', 'history', 'privacy', 'settings'] as const;
 
 export type PageId = (typeof PAGE_IDS)[number];
 

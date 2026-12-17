@@ -22,6 +22,16 @@ function perDictation(summary: StatsSummary, value: string): string | null {
   return `Ø ${value}`;
 }
 
+export function TodaySummary({ summary }: { summary: StatsSummary }) {
+  return (
+    <dl className="daily-summary" aria-live="polite">
+      <Kpi label="Slová" value={formatNumber(summary.words)} />
+      <Kpi label="Diktovania" value={formatNumber(summary.dictations)} />
+      <Kpi label="Ušetrený čas" value={formatDuration(summary.savedSeconds)} hot />
+    </dl>
+  );
+}
+
 export function KpiRow({ summary }: { summary: StatsSummary }) {
   return (
     <dl className="kpis" aria-live="polite">

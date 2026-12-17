@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bannerContent } from '../src/renderer/home/banner-content';
 import type { EngineIssue } from '../src/renderer/home/engine-issue';
-import { pathHeader, railBadges, readinessSummary } from '../src/renderer/home/readiness';
+import { railBadges, readinessSummary } from '../src/renderer/home/readiness';
 import { readinessActions } from '../src/renderer/home/readiness-actions';
 import type { AppStatus } from '../src/shared/app-status';
 
@@ -16,21 +16,11 @@ function actions(status: AppStatus, issue: EngineIssue | null = null) {
 }
 
 describe('readinessSummary', () => {
-  it('summarises the dictation readiness for the status bar', () => {
-    expect(readinessSummary(READY, null)).toEqual({ state: 'ok', label: 'Pripravené', hint: 'stlačte ⌥Space' });
-    expect(readinessSummary({ ...READY, mode: 'hold' }, null)).toMatchObject({ hint: 'podržte ⌥Space' });
-    expect(readinessSummary({ ...READY, paused: true }, null)).toEqual({ state: 'off', label: 'Pozastavené', hint: null });
-    expect(readinessSummary({ ...READY, hotkeyLabel: null }, null)).toEqual({ state: 'err', label: 'Diktovanie nefunguje', hint: null });
+  it('summarises the dictation readiness on Home', () => {
+    expect(readinessSummary(READY, null)).toEqual({ state: 'ok', label: 'Pripravené' });
+    expect(readinessSummary({ ...READY, paused: true }, null)).toEqual({ state: 'off', label: 'Pozastavené' });
+    expect(readinessSummary({ ...READY, hotkeyLabel: null }, null)).toEqual({ state: 'err', label: 'Diktovanie nefunguje' });
     expect(readinessSummary(READY, NO_MODEL)).toMatchObject({ state: 'err', label: 'Diktovanie nefunguje' });
-  });
-});
-
-describe('pathHeader', () => {
-  it('says whether the signal passes', () => {
-    expect(pathHeader(READY, null)).toEqual({ state: 'ok', label: 'signál prechádza' });
-    expect(pathHeader({ ...READY, paused: true }, null)).toEqual({ state: 'off', label: 'pozastavené' });
-    expect(pathHeader({ ...READY, permissionsOk: false }, null)).toEqual({ state: 'err', label: 'signál sa prerušil' });
-    expect(pathHeader(READY, NO_MODEL)).toEqual({ state: 'err', label: 'signál sa prerušil' });
   });
 });
 

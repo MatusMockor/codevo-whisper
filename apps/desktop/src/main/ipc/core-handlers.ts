@@ -17,7 +17,7 @@ export type CoreHandlerDeps = {
   order: Pick<EngineOrderQueue, 'exclusive'>;
   stats: Pick<StatsStore, 'days' | 'reset'>;
   status: Pick<AppStatusService, 'status'>;
-  lastTranscript: Pick<LastTranscript, 'get'>;
+  lastTranscript: Pick<LastTranscript, 'snapshot'>;
 };
 
 export type SettingsWriter = Pick<CoreHandlerDeps, 'settings' | 'order'>;
@@ -53,6 +53,6 @@ export function coreHandlers({ settings, order, stats, status, lastTranscript, h
     getStats: () => stats.days(),
     resetStats: () => stats.reset(),
     getStatus: () => status.status(),
-    getLastTranscript: () => Promise.resolve(lastTranscript.get()),
+    getLastTranscript: () => Promise.resolve(lastTranscript.snapshot()),
   };
 }

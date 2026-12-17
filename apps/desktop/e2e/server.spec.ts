@@ -68,7 +68,7 @@ async function pair(): Promise<PairedEvent> {
   return paired;
 }
 
-const PAGE_HEADINGS = { Prepis: 'Kde beží prepis', Nastavenia: 'Nastavenia', Domov: 'Signálna cesta diktovania' } as const;
+const PAGE_HEADINGS = { Prepis: 'Kde beží prepis', Nastavenia: 'Nastavenia', Domov: 'Diktovanie' } as const;
 
 async function openTab(name: keyof typeof PAGE_HEADINGS): Promise<void> {
   await page.getByRole('tab', { name }).click();
@@ -117,7 +117,7 @@ test('pairs by pasting the token, shows the same fingerprint as the server and s
   await expect(nowCard()).toContainText(`Prepisuje sa na: Server 127.0.0.1:${gateway.port}`);
 
   await expect(nowCard()).toContainText('Prepis je pripravený, diktovanie však zatiaľ nefunguje. Nastavte klávesovú skratku, ktorou budete diktovať.');
-  await expect(page.locator('.sbar-ready')).toContainText('Diktovanie nefunguje');
+  await expect(page.getByRole('tab', { name: 'Domov' })).toHaveAttribute('aria-describedby', 'rail-attention');
 
   await notice.getByRole('button', { name: 'Vrátiť späť' }).click();
 
@@ -276,6 +276,7 @@ test('Home offers the paired server when the local model is missing and switches
   await expect(footer).toContainText('Lokálny model nie je stiahnutý.');
   await expect(footer.getByRole('button')).toHaveText(['Stiahnuť model', useServer]);
   await expect(footer.getByRole('button', { name: useServer })).toHaveClass(/primary/);
+  await page.locator('.path-toggle').click();
   await expect(page.getByRole('region', { name: 'Od klávesu po vložený text' }).locator('.node', { hasText: 'Prepis' })).toHaveClass(/\berr\b/);
 
   await footer.getByRole('button', { name: useServer }).click();
@@ -324,7 +325,7 @@ test('the card lets this device choose the transcription model and keeps the cho
 
   await expect(picker).toHaveValue('whisper-large-v3');
   await expect(fact('Model prepisu')).toContainText('Najpresnejší pre slovenčinu, ale pomalší.');
-  await expect(fact('Modely pre jazyky')).toHaveText('Nepoužívajú sa, model rozpozná jazyk sám');
+  await expect(fact('Modely pre jazyky')).toHaveText('Výber z viacerých jazykov vyžaduje server 0.6.1 alebo novší a rozpoznávanie jazyka. Inak sa použije prvý zvolený jazyk.');
 
   await app.close();
   await start();

@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import type { SessionShortcutRecordResult } from '../shared/session-shortcuts';
-import { EVENT_CHANNELS, INVOKE_CHANNELS, type IpcApi, type IpcEventListener, type IpcEventName, type IpcEvents } from '../shared/ipc-contract';
+import { EVENT_CHANNELS, INVOKE_CHANNELS, type LastDictation, type IpcApi, type IpcEventListener, type IpcEventName, type IpcEvents } from '../shared/ipc-contract';
 import type { AiCheck, AiKeyState, CodexCheck } from '../shared/ai';
 import type { EngineSwitch } from '../shared/engine-routing';
 import type { HistoryView } from '../shared/history';
@@ -46,7 +46,7 @@ const api: IpcApi = {
   getStats: () => ipcRenderer.invoke(INVOKE_CHANNELS.getStats) as Promise<DayStats[]>,
   resetStats: () => ipcRenderer.invoke(INVOKE_CHANNELS.resetStats) as Promise<void>,
   getStatus: () => ipcRenderer.invoke(INVOKE_CHANNELS.getStatus) as Promise<AppStatus>,
-  getLastTranscript: () => ipcRenderer.invoke(INVOKE_CHANNELS.getLastTranscript) as Promise<string | null>,
+  getLastTranscript: () => ipcRenderer.invoke(INVOKE_CHANNELS.getLastTranscript) as Promise<LastDictation | null>,
   getPermissions: () => ipcRenderer.invoke(INVOKE_CHANNELS.getPermissions) as Promise<PermissionsStatus>,
   requestPermission: (kind) => ipcRenderer.invoke(INVOKE_CHANNELS.requestPermission, kind) as Promise<void>,
   openPermissionSettings: (kind) => ipcRenderer.invoke(INVOKE_CHANNELS.openPermissionSettings, kind) as Promise<void>,

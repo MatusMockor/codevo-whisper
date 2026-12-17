@@ -187,7 +187,7 @@ test('settings connect to the local Ollama and the dictation is inserted as the 
   expect(JSON.parse(sent.messages.at(-1)!.content)).toEqual({ transcript: RAW });
   const answered = (JSON.parse(chats[0]!.response) as { choices: Array<{ message: { content: string } }> }).choices[0]!.message.content;
   expect(text).toBe(answered.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').replace(/\s+/g, ' ').trim());
-  expect(await page.evaluate(() => window.codevo.getLastTranscript())).toBe(text);
+  expect(await page.evaluate(async () => (await window.codevo.getLastTranscript())?.text ?? null)).toBe(text);
   console.log(JSON.stringify({ raw: RAW, polished: text, model: MODEL }));
 
   await section().getByLabel('Adresa servera (OpenAI-compatible)').fill('https://llm.example.com/v1');

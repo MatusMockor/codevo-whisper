@@ -25,10 +25,6 @@ function updatesRow(): Locator {
   return page.locator('.srow', { has: page.locator('b', { hasText: 'Aktualizácie' }) });
 }
 
-function statusBarVersion(): Locator {
-  return page.locator('.sbar-version');
-}
-
 function control(values: FakeControl): Promise<void> {
   return app.evaluate(async (_electron, next) => {
     Object.assign(await (globalThis as unknown as UpdaterGlobal).codevoE2e.updater, next);
@@ -99,23 +95,33 @@ test('reports the newest version and a failed check', async () => {
   expect(await fake('checks')).toBe(2);
 });
 
-test('the status bar checks for updates from any page and reports the result', async () => {
+test('the sidebar leads to the update confirmation without overlapping navigation', async () => {
   await start();
-  const footer = statusBarVersion();
-  const button = footer.getByRole('button', { name: 'Skontrolovať aktualizácie' });
-  await expect(footer).toContainText(`Verzia ${currentVersion}`);
-
-  await button.click();
-  await expect(footer).toContainText('Máte najnovšiu verziu');
-  await control({ checkFails: true });
-  await button.click();
-  await expect(footer).toContainText('Kontrola zlyhala');
-
-  await control({ checkFails: false, latest: '9.9.9', holdDownloads: true });
-  await button.click();
-  await expect(page.locator('.sbar-update')).toContainText('Sťahujem aktualizáciu… 0 %');
-  await expect(button).toBeDisabled();
-  expect(await fake('checks')).toBe(3);
+  await expect(page.locator('.sbar, .rail-ver, .rail-update')).toHaveCount(0);
+  await control({ latest: '9.9.9', holdDownloads: true });
+  await updatesRow().getByRole('button', { name: 'Skontrolovať aktualizácie' }).click();
+  await page.getByRole('tab', { name: 'Domov' }).click();
+  const shortcut = page.locator('.rail-update');
+  await expect(shortcut).toHaveText('Sťahujem 0 %');
+  await drive('reportProgress', 99);
+  await expect(shortcut).toHaveText('Sťahujem 99 %');
+  await drive('completeDownload');
+  await expect(shortcut).toHaveText('Aktualizovať');
+  for (const [width, height] of [[980, 680], [760, 520]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(shortcut).toBeInViewport({ ratio: 1 });
+    expect(await page.locator('.rail button').evaluateAll((buttons) => {
+      const rects = buttons.map((button) => button.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+      return rects.every((rect, i) => rect.top >= (rects[i - 1]?.bottom ?? 0) && rect.bottom <= window.innerHeight)
+        && buttons.every((button) => button.scrollWidth <= button.clientWidth);
+    })).toBe(true);
+    await expect(page.locator('.daily-summary')).toBeInViewport({ ratio: 1 });
+  }
+  await shortcut.click();
+  await expect(updatesRow()).toBeInViewport();
+  await expect(updatesRow()).toContainText(`Nainštalovaná verzia ${currentVersion}.`);
+  await expect(updatesRow().getByRole('button', { name: 'Reštartovať a aktualizovať' })).toBeFocused();
+  expect(await fake('installs')).toBe(0);
 });
 
 test('a package without in-app updates shows the new version with a download link', async () => {

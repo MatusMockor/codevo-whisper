@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MESSAGES, readinessError, switchFailedState } from '../src/main/session/overlay-messages';
 import { bannerContent } from '../src/renderer/home/banner-content';
 import { engineIssue } from '../src/renderer/home/engine-issue';
-import { pathHeader, railBadges, readinessSummary } from '../src/renderer/home/readiness';
+import { railBadges, readinessSummary } from '../src/renderer/home/readiness';
 import { readinessActions, type ReadinessAction } from '../src/renderer/home/readiness-actions';
 import { signalPathNodes, type PathNode } from '../src/renderer/home/signal-path';
 import { transcriptionRoute } from '../src/renderer/home/transcription-route';
@@ -22,7 +22,7 @@ const OFFLINE: ServerStatus = { kind: 'offline' };
 
 type Scenario = { engineOrder: EngineId[]; localReady: boolean; server: ServerStatus | null; status: Partial<AppStatus>; statesLoaded?: boolean; serverOff?: boolean };
 
-type HomeView = { message: string | null; actions: ReadinessAction[]; prepis: PathNode | undefined; header: string; summary: string; homeBadge: boolean };
+type HomeView = { message: string | null; actions: ReadinessAction[]; prepis: PathNode | undefined; summary: string; homeBadge: boolean };
 
 function modelStates(ready: boolean): ModelState[] {
   return ready ? [{ id: MODEL_ID, status: 'ready', receivedBytes: 1, totalBytes: 1 }] : [];
@@ -49,7 +49,6 @@ function home(scenario: Scenario): HomeView {
     message: content.kind === 'action' ? content.message : null,
     actions: content.kind === 'action' ? readinessActions(content) : [],
     prepis: nodes.find((node) => node.id === 'transcription'),
-    header: pathHeader(status, issue).label,
     summary: readinessSummary(status, issue).label,
     homeBadge: railBadges(status, issue).home === 'err',
   };
@@ -168,7 +167,7 @@ describe('Home readiness fixes', () => {
 
     const offline = home(SERVER_OFFLINE_WITH_MODEL);
     expect(offline.prepis).toMatchObject({ state: 'err', value: 'Server je offline', target: { page: 'transcription', section: 'server' } });
-    expect(offline).toMatchObject({ header: 'signál sa prerušil', summary: 'Diktovanie nefunguje', homeBadge: true });
+    expect(offline).toMatchObject({ summary: 'Diktovanie nefunguje', homeBadge: true });
   });
 
   it('stays ready when a fallback engine carries the dictation', () => {
@@ -176,7 +175,7 @@ describe('Home readiness fixes', () => {
 
     expect(view.message).toBeNull();
     expect(view.prepis).toMatchObject({ state: 'warn', meta: 'offline · záloha lokálne' });
-    expect(view).toMatchObject({ header: 'signál prechádza', summary: 'Pripravené', homeBadge: false });
+    expect(view).toMatchObject({ summary: 'Pripravené', homeBadge: false });
   });
 
   it('trusts the reported status for the model and pairing and adds only what it cannot know', () => {

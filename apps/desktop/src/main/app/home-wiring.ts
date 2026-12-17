@@ -18,7 +18,7 @@ export type HomeWiringDeps = {
   models: ModelManager;
   permissions: Pick<PermissionsService, 'status'>;
   pause: PauseState;
-  lastTranscript: Pick<LastTranscript, 'onChange'>;
+  lastTranscript: Pick<LastTranscript, 'onChange' | 'snapshot'>;
   server: Pick<ServerService, 'isPaired' | 'needsRepair' | 'onChange'>;
   window: MainWindowEvents;
   logger: Logger;
@@ -34,7 +34,7 @@ export function createHomeServices({ settings, models, permissions, pause, lastT
   const unsubscribers = [
     stats.onChange((days) => window.send('stats-changed', days)),
     status.onChange((next) => window.send('status-changed', next)),
-    lastTranscript.onChange((text) => window.send('last-transcript-changed', text)),
+    lastTranscript.onChange(() => window.send('last-transcript-changed', lastTranscript.snapshot())),
     window.onFocus(() => status.refresh()),
   ];
   return {

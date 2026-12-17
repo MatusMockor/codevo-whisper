@@ -27,8 +27,8 @@ test('Linux catalog model transcribes file-backed microphone capture through the
     await new Promise((resolve) => setTimeout(resolve, 6500));
     execFileSync('xdotool', ['keyup', 'F12']);
     execFileSync('xdotool', ['keyup', 'Control_L']);
-    await expect.poll(() => page.evaluate(() => window.codevo.getLastTranscript()), { timeout: 120_000 }).toEqual(expect.any(String));
-    const transcript = await page.evaluate(() => window.codevo.getLastTranscript());
+    await expect.poll(() => page.evaluate(async () => (await window.codevo.getLastTranscript())?.text ?? null), { timeout: 120_000 }).toEqual(expect.any(String));
+    const transcript = await page.evaluate(async () => (await window.codevo.getLastTranscript())?.text ?? null);
     expect(transcript?.length).toBeGreaterThan(0);
     await expect.poll(() => app.evaluate(async ({ clipboard }) => clipboard.readText())).toBe(transcript);
     console.log(JSON.stringify({ catalogModel: 'parakeet-ultra-q4', capture: 'file-backed Chromium microphone', nativeHelper: true, engine: 'CPU resident', transcript }));

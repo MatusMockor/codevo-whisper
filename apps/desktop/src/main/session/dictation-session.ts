@@ -8,6 +8,7 @@ import { EngineUnavailableError, TranscriptionFailedError } from '../engines/tra
 import type { AppTarget, FieldContext, InputHelper, TargetCapture } from '../helper/input-helper';
 import type { StopReason } from '../hotkey/hotkey-service';
 import type { InsertionOutcome, InsertionService } from '../insertion/insertion-service';
+import { pcmDurationMs } from '../../shared/pcm';
 import type { LastTranscript } from '../insertion/last-transcript';
 import { isSameTarget } from '../insertion/same-target';
 import { sanitizeInsertionText } from '../insertion/sanitize-insertion-text';
@@ -454,7 +455,7 @@ export class DictationSession {
     if (!this.cross()) return;
     const target = await this.target;
     const outcome = await this.insert(text, target);
-    this.remember(text);
+    this.remember(text, pcmDurationMs(pcm));
     this.deps.transcribed(text, pcm);
     await this.chooseTerminal({ kind: 'result', state: withPolishNotice(insertionState(outcome, target?.name ?? ''), failure) });
   }
@@ -551,8 +552,8 @@ export class DictationSession {
     return this.remember(processFinalTranscript({ text, settings: this.transcriptSettings }));
   }
 
-  private remember(text: string): string {
-    if (text !== '') this.deps.lastTranscript.set(text, this.transcriptSettings);
+  private remember(text: string, durationMs: number | null = null): string {
+    if (text !== '') this.deps.lastTranscript.set(text, this.transcriptSettings, durationMs);
     return text;
   }
 

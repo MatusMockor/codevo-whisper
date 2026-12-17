@@ -4,6 +4,9 @@ import type { GlyphName } from './glyph-name';
 export type { GlyphName };
 
 const PATHS: Readonly<Record<GlyphName, () => JSX.Element>> = {
+  history: () => <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l3 2" />,
+  stats: () => <path d="M4 20v-7m5 7V4m6 16V9m5 11V6" />,
+  update: () => <path d="M12 17V7m-4 4 4-4 4 4M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0" />,
   home: () => <path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z" />,
   meet: () => (
     <>

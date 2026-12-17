@@ -18,6 +18,7 @@ let gateway: LocalGateway | null = null;
 async function start(): Promise<void> {
   app = await launchApp(dir, FAKE_MEDIA_ARGS, { fakeHelper: true });
   page = await mainWindow(app);
+  await openHistory();
   await app.evaluate(() => {
     const hooks = globalThis as unknown as Hooks;
     hooks.historyFrames = 0;
@@ -65,11 +66,29 @@ async function dictate(): Promise<void> {
   await expect.poll(() => page.evaluate(() => window.codevo.getStats().then((days) => days.reduce((sum, day) => sum + day.dictations, 0)))).toBeGreaterThan(0);
 }
 
+async function openHistory() {
+  await page.getByRole('tab', { name: 'História', exact: true }).click();
+}
+
+async function checkLast(text: string) {
+  await page.getByRole('tab', { name: 'Domov' }).click();
+  await expect(page.getByRole('region', { name: 'Posledný prepis' })).toContainText(text);
+  if (text === 'prepis zo servera') {
+    await expect(page.locator('.last-actions span')).toHaveText(/^\d+:\d{2}$/);
+    expect((await page.evaluate(() => window.codevo.getLastTranscript()))?.durationMs).toBeGreaterThan(0);
+  }
+  await openHistory();
+}
+
 async function aggregate() {
-  await page.getByRole('tab', { name: 'Domov', exact: true }).click();
+  await page.getByRole('tab', { name: 'Domov' }).click();
+  await page.getByRole('button', { name: 'Štatistiky' }).click();
   const days = await page.evaluate(() => window.codevo.getStats());
   await expect(page.getByText('Počet diktovaní', { exact: true }).locator('..').locator('.v')).toHaveText(String(days.reduce((sum, day) => sum + day.dictations, 0)));
-  return { days, raw: await readFile(join(dir, 'stats.json'), 'utf8'), ui: await page.getByRole('group', { name: 'Štatistiky', exact: true }).innerText() };
+  const result = { days, raw: await readFile(join(dir, 'stats.json'), 'utf8'), ui: await page.getByRole('dialog', { name: 'Štatistiky', exact: true }).innerText() };
+  await page.keyboard.press('Escape');
+  await openHistory();
+  return result;
 }
 
 const panel = () => page.getByRole('region', { name: 'História prepisov', exact: true });
@@ -89,7 +108,7 @@ test('history starts OFF and keyboard consent enables future text collection', a
   await page.keyboard.press('Space');
   await expect(toggle()).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByLabel('Počet uchovaných prepisov')).toHaveValue('100');
-  await page.getByRole('tab', { name: 'Domov' }).click();
+  await page.getByRole('tab', { name: 'História' }).click();
   await expect(panel()).toContainText('Zatiaľ nemáte žiadne uložené prepisy');
 });
 
@@ -104,14 +123,14 @@ test('actual dictations persist only after consent and history controls leave al
   await toggle().click();
   await expect(toggle()).toHaveAttribute('aria-checked', 'true');
   await dictate();
-  await page.getByRole('tab', { name: 'Domov' }).click();
+  await page.getByRole('tab', { name: 'História' }).click();
   await expect(entries()).toHaveCount(1);
   await expect(entries().first()).toContainText('prepis zo servera');
   await screenshot('history-recorded.png');
   await app.close();
   await start();
   await expect(entries()).toHaveCount(1);
-  await expect(page.getByRole('region', { name: 'Posledné diktovanie' })).toContainText('Zatiaľ nemáte žiadny prepis');
+  await checkLast('Zatiaľ nemáte žiadny prepis');
   const comparisons: unknown[] = [];
   const statsBeforeSeed = await aggregate();
   await app.close();
@@ -150,7 +169,7 @@ test('actual dictations persist only after consent and history controls leave al
     await group.scrollIntoViewIfNeeded();
     expect(await page.locator('.panel').evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     await page.screenshot({ path: test.info().outputPath(`history-settings-${width}.png`) });
-    await page.getByRole('tab', { name: 'Domov' }).click();
+    await page.getByRole('tab', { name: 'História' }).click();
   }
   const beforeDelete = await aggregate();
   const last = await page.evaluate(() => window.codevo.getLastTranscript());
@@ -177,7 +196,7 @@ test('actual dictations persist only after consent and history controls leave al
   expect(afterClear).toEqual(beforeClear);
   comparisons.push({ action: 'clear', before: beforeClear, after: afterClear });
   expect(await page.evaluate(() => window.codevo.getHistory())).toMatchObject({ policy: { enabled: true, limit: 10 }, entries: [] });
-  expect(await page.evaluate(() => window.codevo.getLastTranscript())).toBe(last);
+  expect(await page.evaluate(() => window.codevo.getLastTranscript())).toEqual(last);
   expect(await app.evaluate(() => (globalThis as unknown as Hooks).codevoE2e.helper.clipboard)).toBe(clipboard);
   await dictate();
   await expect(entries()).toHaveCount(1);
@@ -203,7 +222,7 @@ test('actual dictations persist only after consent and history controls leave al
   await app.close();
   await start();
   await expect(panel()).toContainText('História je vypnutá');
-  await expect(page.getByRole('region', { name: 'Posledné diktovanie' })).toContainText('Zatiaľ nemáte žiadny prepis');
+  await checkLast('Zatiaľ nemáte žiadny prepis');
 });
 
 test('real background persistence failure is visible while insertion and stats succeed', async () => {
@@ -214,11 +233,11 @@ test('real background persistence failure is visible while insertion and stats s
   await rm(join(dir, 'history.json'));
   await mkdir(join(dir, 'history.json'));
   await dictate();
-  await page.getByRole('tab', { name: 'Domov' }).click();
+  await page.getByRole('tab', { name: 'História' }).click();
   await expect(panel().getByRole('alert')).toContainText('Zmenu histórie sa nepodarilo uložiť');
   expect(await page.evaluate(() => window.codevo.getHistory())).toMatchObject({ entries: [], writeError: true });
   expect((await page.evaluate(() => window.codevo.getStats()))[0]?.dictations).toBe(1);
-  await expect(page.getByRole('region', { name: 'Posledné diktovanie' })).toContainText('prepis zo servera');
+  await checkLast('prepis zo servera');
   await expect(readFile(join(dir, 'history.json.tmp'))).rejects.toMatchObject({ code: 'ENOENT' });
   await screenshot('history-write-error.png');
   await page.getByRole('tab', { name: 'Nastavenia' }).click();

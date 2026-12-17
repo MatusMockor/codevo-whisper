@@ -35,8 +35,8 @@ export function StorageCard({ onNavigate }: { onNavigate: (target: NavTarget) =>
         </ul>
       </details>
       <div className="row-btns priv-actions">
-        <button type="button" className="linkbtn" onClick={() => onNavigate({ page: 'home' })}>
-          Otvoriť históriu na stránke Domov
+        <button type="button" className="linkbtn" onClick={() => onNavigate({ page: 'history' })}>
+          Otvoriť históriu prepisov
         </button>
         <button type="button" className="linkbtn" onClick={() => onNavigate(STATS_SETTING)}>
           Vynulovať štatistiky v Nastaveniach

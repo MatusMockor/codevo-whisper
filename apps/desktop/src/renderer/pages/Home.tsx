@@ -1,4 +1,3 @@
-import { HistoryPanel } from '../components/HistoryPanel';
 import { LastTranscriptCard } from '../components/LastTranscriptCard';
 import { SignalPathCard } from '../home/SignalPathCard';
 import { StatsCard } from '../home/StatsCard';
@@ -14,11 +13,8 @@ export function Home({ dictation, onNavigate }: HomeProps) {
   return (
     <div className="home">
       <SignalPathCard dictation={dictation} onNavigate={onNavigate} />
+      <LastTranscriptCard transcript={lastTranscript} />
       <StatsCard />
-      <div className="home-duo">
-        <LastTranscriptCard transcript={lastTranscript} />
-        <HistoryPanel />
-      </div>
     </div>
   );
 }

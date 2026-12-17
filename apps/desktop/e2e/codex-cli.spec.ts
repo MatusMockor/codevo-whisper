@@ -156,7 +156,7 @@ test('picking Codex CLI in Settings checks it and polishes dictation through it'
     expect(text).toBe(recorded.at(-1)!.replace(/\s+/g, ' ').trim());
     latencies.push(afterReleaseMs);
   }
-  console.log(JSON.stringify({ raw: RAW, polished: await page.evaluate(() => window.codevo.getLastTranscript()), latenciesMs: latencies, medianMs: median(latencies) }));
+  console.log(JSON.stringify({ raw: RAW, polished: await page.evaluate(async () => (await window.codevo.getLastTranscript())?.text ?? null), latenciesMs: latencies, medianMs: median(latencies) }));
   test.info().annotations.push({ type: 'polish latency', description: JSON.stringify({ latenciesMs: latencies, medianMs: median(latencies) }) });
 });
 

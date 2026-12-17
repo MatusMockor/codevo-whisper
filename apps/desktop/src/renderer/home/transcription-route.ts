@@ -7,7 +7,7 @@ import { ISSUE_TARGETS, type EngineIssue } from './engine-issue';
 
 export type SignalState = 'ok' | 'warn' | 'err' | 'off';
 
-export type TranscriptionRoute = { state: Exclude<SignalState, 'off'>; label: string; detail: string; latencyMs: number | null; target: NavTarget };
+export type TranscriptionRoute = { state: Exclude<SignalState, 'off'>; label: string; detail: string; summary: string; target: NavTarget };
 
 export type RouteInput = { status: AppStatus; engineOrder: readonly EngineId[]; server: PairedServerView | null; localReady: boolean; modelName: string | null; issue: EngineIssue | null };
 
@@ -20,7 +20,7 @@ const ISSUE_LABELS: Readonly<Record<EngineProblem, string>> = Object.freeze({
 });
 
 function problem(label: string, target: NavTarget): TranscriptionRoute {
-  return { state: 'err', label, detail: FIX, latencyMs: null, target };
+  return { state: 'err', label, detail: FIX, summary: 'Nedostupný prepis', target };
 }
 
 function serverLabel(server: PairedServerView): string {
@@ -46,21 +46,22 @@ function serverDetail(server: PairedServerView): string {
   return `${ms} ms · E2E`;
 }
 
-function serverFirst({ server, localReady, modelName }: RouteInput): TranscriptionRoute {
+function serverFirst({ engineOrder, server, localReady, modelName }: RouteInput): TranscriptionRoute {
   if (server === null) {
-    return { state: 'warn', label: localLabel(modelName), detail: 'server nie je spárovaný', latencyMs: null, target: SERVER_SECTION };
+    return { state: 'warn', label: localLabel(modelName), detail: 'server nie je spárovaný', summary: 'Lokálne', target: SERVER_SECTION };
   }
   if (isServerDown(server.status)) {
-    return { state: 'warn', label: serverLabel(server), detail: localReady ? 'offline · záloha lokálne' : 'server je offline', latencyMs: null, target: SERVER_SECTION };
+    const fallback = localReady && engineOrder.includes('local');
+    return { state: 'warn', label: serverLabel(server), detail: fallback ? 'offline · záloha lokálne' : 'server je offline', summary: fallback ? 'Lokálne' : 'Server offline', target: SERVER_SECTION };
   }
-  return { state: 'ok', label: serverLabel(server), detail: serverDetail(server), latencyMs: latency(server), target: ENGINE_SECTION };
+  return { state: 'ok', label: serverLabel(server), detail: serverDetail(server), summary: 'Server', target: ENGINE_SECTION };
 }
 
 function localFirst({ engineOrder, server, localReady, modelName }: RouteInput): TranscriptionRoute {
   if (!localReady && server !== null) {
-    return { state: 'warn', label: serverLabel(server), detail: 'lokálny model chýba · záloha', latencyMs: latency(server), target: ISSUE_TARGETS['no-model'] };
+    return { state: 'warn', label: serverLabel(server), detail: 'lokálny model chýba · záloha', summary: 'Server', target: ISSUE_TARGETS['no-model'] };
   }
-  return { state: 'ok', label: localLabel(modelName), detail: engineOrder.includes('server') ? 'záloha: server' : 'na tomto zariadení', latencyMs: null, target: ENGINE_SECTION };
+  return { state: 'ok', label: localLabel(modelName), detail: engineOrder.includes('server') ? 'záloha: server' : 'na tomto zariadení', summary: 'Lokálne', target: ENGINE_SECTION };
 }
 
 export function transcriptionRoute(input: RouteInput): TranscriptionRoute {

@@ -64,7 +64,7 @@ export const STORED: readonly StoredItem[] = Object.freeze([
 export const HISTORY_RULES: readonly string[] = Object.freeze([
   'Predvolene je vypnutá. Po zapnutí ukladá iba text budúcich úspešne dokončených prepisov, nikdy zvuk.',
   'Limit je 10, 50, 100 alebo 500 prepisov, predvolene 100. Najstaršie sa vymažú automaticky, nižší limit ich vymaže ihneď.',
-  'Na stránke Domov vymažete jeden prepis alebo celú históriu. Vypnutie v Nastaveniach históriu vymaže a zastaví ukladanie.',
+  'Na stránke História vymažete jeden prepis alebo celú históriu. Vypnutie v Nastaveniach históriu vymaže a zastaví ukladanie.',
   'Vymazanie nemení súhrnné štatistiky, posledné diktovanie v pamäti ani schránku. Nejde o bezpečné prepísanie disku.',
 ]);
 

@@ -7,7 +7,7 @@ export type { PageId, SectionId };
 export type PageDefinition = { id: PageId; label: string; title: string; lead?: string };
 
 export const PAGES: readonly PageDefinition[] = [
-  { id: 'home', label: 'Domov', title: 'Signálna cesta diktovania' },
+  { id: 'home', label: 'Domov', title: 'Diktovanie' },
   {
     id: 'meetings',
     label: 'Stretnutia',
@@ -20,13 +20,14 @@ export const PAGES: readonly PageDefinition[] = [
     title: 'Kde beží prepis',
     lead: 'Server, lokálny model a ich poradie na jednom mieste. Výber platí od ďalšieho diktovania, nikdy sa nemení počas neho.',
   },
-  { id: 'settings', label: 'Nastavenia', title: 'Nastavenia' },
+  { id: 'history', label: 'História', title: 'História prepisov' },
   {
     id: 'privacy',
     label: 'Súkromie',
     title: 'Kam putuje váš hlas',
     lead: 'V lokálnom režime sa reč prepisuje priamo na tomto počítači. Na internet ide stiahnutie modelu, keď kliknete na Stiahnuť, a kontrola aktualizácií. Ak použijete AI úpravu alebo poznámky zo stretnutí, text sa odošle zvolenému AI poskytovateľovi.',
   },
+  { id: 'settings', label: 'Nastavenia', title: 'Nastavenia' },
 ];
 
 export type NavTarget = { page: PageId; section?: SectionId; setting?: SettingId };

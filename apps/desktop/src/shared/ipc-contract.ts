@@ -18,6 +18,8 @@ import type { FocusRequest } from './section-focus';
 import type { DayStats } from './stats';
 import type { InstallOutcome, UpdateStatus } from './updates';
 
+export type LastDictation = { text: string; completedAt: number; durationMs: number | null };
+
 export type IpcInvokeApi = {
   getOutputAudio(): Promise<OutputAudioView>;
   getHistory(): Promise<HistoryView>;
@@ -29,7 +31,7 @@ export type IpcInvokeApi = {
   getStats(): Promise<DayStats[]>;
   resetStats(): Promise<void>;
   getStatus(): Promise<AppStatus>;
-  getLastTranscript(): Promise<string | null>;
+  getLastTranscript(): Promise<LastDictation | null>;
   getPermissions(): Promise<PermissionsStatus>;
   requestPermission(kind: PermissionKind): Promise<void>;
   openPermissionSettings(kind: PermissionKind): Promise<void>;
@@ -97,7 +99,7 @@ export type IpcEvents = {
   'section-focus-requested': FocusRequest;
   'stats-changed': DayStats[];
   'status-changed': AppStatus;
-  'last-transcript-changed': string | null;
+  'last-transcript-changed': LastDictation | null;
   'model-states-changed': ModelState[];
   'language-pack-changed': LanguagePackView;
   'microphones-changed': AudioDevice[];

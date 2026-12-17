@@ -64,6 +64,7 @@ test('banner shows the call to action or the hotkey label', async () => {
   await expect(banner()).toContainText('Lokálny model nie je stiahnutý.');
   await expect(banner().getByRole('button')).toHaveText(['Spárovať server', 'Stiahnuť model']);
   await expect(banner().getByRole('button', { name: 'Stiahnuť model' })).toHaveClass(/primary/);
+  await page.locator('.path-toggle').click();
   await expect(page.getByRole('region', { name: 'Od klávesu po vložený text' }).locator('.node', { hasText: 'Prepis' })).toHaveClass(/\berr\b/);
   await banner().getByRole('button', { name: 'Stiahnuť model' }).click();
   await expect(page.getByRole('tab', { name: 'Prepis' })).toHaveAttribute('aria-selected', 'true');
@@ -73,14 +74,14 @@ test('banner shows the call to action or the hotkey label', async () => {
 
   await expect(async () => {
     await pushStatus(READY);
-    await expect(banner().locator('.msg')).toHaveText('Všetko je pripravené. Podržte Pravý ⌃ Control v ľubovoľnej aplikácii a hovorte.', { timeout: 500 });
+    await expect(banner().locator('.msg')).toHaveText('Podržte Pravý ⌃ Control a hovorte.', { timeout: 500 });
   }).toPass();
   await expect(banner().locator('kbd')).toHaveText(RIGHT_CONTROL.label);
 
   for (const mode of ['toggle', 'smart'] as const) {
     await expect(async () => {
       await pushStatus({ ...READY, mode });
-      await expect(banner().locator('.msg')).toHaveText('Všetko je pripravené. Stlačte Pravý ⌃ Control v ľubovoľnej aplikácii a hovorte.', { timeout: 500 });
+      await expect(banner().locator('.msg')).toHaveText('Stlačte Pravý ⌃ Control a hovorte.', { timeout: 500 });
     }).toPass();
   }
 });
@@ -90,12 +91,14 @@ test('the signal path shows each step and opens its settings section', async () 
   const path = page.getByRole('region', { name: 'Od klávesu po vložený text' });
   const hotkey = path.locator('.node', { hasText: 'Skratka' });
 
+  await expect(path).toHaveCount(0);
+  await page.locator('.path-toggle').click();
   await expect(path.locator('.node')).toHaveCount(5);
   await expect(hotkey).toHaveClass(/\berr\b/);
   await expect(hotkey).toContainText('Nenastavená');
   await expect(path.locator('.node', { hasText: 'AI úprava' })).toContainText('Vypnutá');
   await expect(page.getByRole('tab', { name: 'Domov', exact: true })).toHaveAttribute('aria-describedby', 'rail-attention');
-  await expect(page.locator('.sbar')).toContainText('Diktovanie nefunguje');
+  await expect(banner()).toContainText('Diktovanie nefunguje');
 
   await hotkey.click();
 
@@ -115,6 +118,9 @@ test('tiles show values from seeded stats and switch periods', async () => {
   await writeFile(join(userDataDir, 'stats.json'), JSON.stringify({ version: 1, days }));
   await start();
 
+  await expect(page.locator('.daily-summary .v')).toHaveText(['120', '4', '2 min']);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Štatistiky' }).click();
   await expect(period('Dnes')).toHaveAttribute('aria-pressed', 'true');
   await expect(tile('Nadiktované slová')).toHaveText('120');
   await expect(tile('Počet diktovaní')).toHaveText('4');
@@ -122,7 +128,7 @@ test('tiles show values from seeded stats and switch periods', async () => {
   await expect(tile('Priemerná rýchlosť')).toHaveText('120');
   await expect(tile('Ušetrený čas')).toHaveText('2 min');
   await expect(page.locator('.chart-top .ttl span')).toHaveText(`${120 + mondayWords} spolu`);
-  await expect(page.getByText('Štatistiky sú len súčty čísel na tomto Macu, bez textu.')).toBeVisible();
+  await expect(page.getByText('Štatistiky sú len súčty čísel na tomto zariadení, bez textu.')).toBeVisible();
 
   await period('Tento týždeň').click();
   await expect(period('Tento týždeň')).toHaveAttribute('aria-pressed', 'true');
@@ -137,6 +143,9 @@ test('tiles show values from seeded stats and switch periods', async () => {
   await expect(tile('Nadiktované slová')).toHaveText('0');
   await expect(page.locator('.chart-top .ttl span')).toHaveText('0 spolu');
   await expect(stat(join(userDataDir, 'stats.json'))).rejects.toMatchObject({ code: 'ENOENT' });
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Štatistiky' })).toBeFocused();
+  await expect(page.locator('.daily-summary .v')).toHaveText(['0', '0', '0 min']);
 });
 
 function setLastTranscript(text: string): Promise<void> {
@@ -147,15 +156,16 @@ function setLastTranscript(text: string): Promise<void> {
 
 test('copy writes the clipboard and the last transcript is empty after relaunch', async () => {
   await start();
-  const card = page.getByRole('region', { name: 'Posledné diktovanie', exact: true });
+  const card = page.getByRole('region', { name: 'Posledný prepis', exact: true });
   await expect(card).toContainText('Zatiaľ nemáte žiadny prepis.');
   await expect(card.getByRole('button', { name: 'Kopírovať' })).toBeDisabled();
-  await expect(card).toContainText('Táto karta ostáva v pamäti do zatvorenia aplikácie. Voliteľnú históriu na disku spravujete v Nastaveniach.');
+  await expect(card.locator('time')).toHaveCount(0);
   const previousClipboard = await app.evaluate(({ clipboard }) => clipboard.readText());
 
   try {
     await setLastTranscript(TRANSCRIPT);
     await expect(card).toContainText(TRANSCRIPT);
+    await expect(card.locator('time')).toHaveText('Práve teraz');
     await card.getByRole('button', { name: 'Kopírovať' }).click();
 
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(TRANSCRIPT);
@@ -166,8 +176,8 @@ test('copy writes the clipboard and the last transcript is empty after relaunch'
 
   await app.close();
   await start();
-  await expect(page.getByRole('region', { name: 'Posledné diktovanie', exact: true })).toContainText('Zatiaľ nemáte žiadny prepis.');
-  expect(await page.evaluate(() => window.codevo.getLastTranscript())).toBeNull();
+  await expect(page.getByRole('region', { name: 'Posledný prepis', exact: true })).toContainText('Zatiaľ nemáte žiadny prepis.');
+  expect(await page.evaluate(async () => (await window.codevo.getLastTranscript())?.text ?? null)).toBeNull();
 });
 
 test('copy replays the exact safe trailing space after transcript preferences change', async () => {
@@ -178,8 +188,8 @@ test('copy replays the exact safe trailing space after transcript preferences ch
       (globalThis as unknown as HookGlobal).codevoE2e.lastTranscript.set(' Žilina\r\n\u0000 ', { appendTrailingSpace: true });
     });
     await page.evaluate(() => window.codevo.updateSettings({ customWords: [{ word: 'Other', aliases: [] }], appendTrailingSpace: false }));
-    await expect.poll(() => page.evaluate(() => window.codevo.getLastTranscript())).toBe('Žilina ');
-    await page.getByRole('region', { name: 'Posledné diktovanie', exact: true }).getByRole('button', { name: 'Kopírovať', exact: true }).click();
+    await expect.poll(() => page.evaluate(async () => (await window.codevo.getLastTranscript())?.text ?? null)).toBe('Žilina ');
+    await page.getByRole('region', { name: 'Posledný prepis', exact: true }).getByRole('button', { name: 'Kopírovať', exact: true }).click();
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Žilina ');
   } finally {
     await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), previousClipboard);
@@ -189,11 +199,11 @@ test('copy replays the exact safe trailing space after transcript preferences ch
 test('the last transcript card updates even when the statistics cannot be saved', async () => {
   await mkdir(join(userDataDir, 'stats.json'));
   await start();
-  await expect(page.getByRole('region', { name: 'Posledné diktovanie', exact: true })).toContainText('Zatiaľ nemáte žiadny prepis.');
+  await expect(page.getByRole('region', { name: 'Posledný prepis', exact: true })).toContainText('Zatiaľ nemáte žiadny prepis.');
 
   await setLastTranscript(TRANSCRIPT);
 
-  await expect(page.getByRole('region', { name: 'Posledné diktovanie', exact: true })).toContainText(TRANSCRIPT);
+  await expect(page.getByRole('region', { name: 'Posledný prepis', exact: true })).toContainText(TRANSCRIPT);
 });
 
 test('shows a fallback and logs when the statistics cannot be loaded', async () => {
@@ -212,7 +222,7 @@ test('shows a fallback and logs when the statistics cannot be loaded', async () 
   await page.reload();
 
   await expect(page.getByRole('alert')).toHaveText('Štatistiky sa nepodarilo načítať.');
-  await expect(tile('Nadiktované slová')).toHaveText('0');
+  await expect(page.locator('.daily-summary .v').first()).toHaveText('0');
   await expect.poll(() => errors.some((text) => text.includes('stats unavailable'))).toBe(true);
 });
 
@@ -222,6 +232,7 @@ test('Dnes moves to the new day at local midnight while the window stays open', 
   await start();
   await page.clock.install({ time: new Date('2026-10-25T23:59:50') });
   await page.reload();
+  await page.getByRole('button', { name: 'Štatistiky' }).click();
   await expect(tile('Nadiktované slová')).toHaveText('120');
   await expect(page.locator('.wc-col.today')).toHaveAttribute('aria-label', 'dnes, 25. 10.: 120 slov');
   await expect(page.locator('.wc-x span').nth(5)).toHaveText('so');

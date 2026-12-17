@@ -35,12 +35,15 @@ export function UpdateRow() {
     window.codevo.checkForUpdates().catch(report('Checking for updates failed'));
   }
 
-  if (status.kind !== 'ready') {
-    return <SettingsRow id="updates" title={TITLE} description={status.kind === 'failed' ? 'Stav aktualizácií sa nepodarilo načítať.' : undefined}>{null}</SettingsRow>;
+  if (status.kind === 'loading') return null;
+  if (status.kind === 'failed') {
+    return <SettingsRow id="updates" title={TITLE} description="Stav aktualizácií sa nepodarilo načítať.">{null}</SettingsRow>;
   }
   const view = updateRowView(status.value, notice);
+  const { phase, currentVersion } = status.value;
+  const showInstalled = phase.kind !== 'idle' && phase.kind !== 'checking' && !(phase.kind === 'error' && phase.failed === 'install');
   return (
-    <SettingsRow id="updates" title={TITLE} description={<span aria-live="polite">{view.description}</span>}>
+    <SettingsRow id="updates" title={TITLE} description={<span aria-live="polite">{showInstalled && `Nainštalovaná verzia ${currentVersion}. `}{view.description}</span>}>
       <div className="row-btns">
         {view.actions.map((action) => (
           <UpdateButton key={action.id} action={action} onClick={act} />

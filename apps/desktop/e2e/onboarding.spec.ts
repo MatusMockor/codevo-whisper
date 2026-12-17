@@ -318,7 +318,7 @@ test('choosing an own server pairs it in place, saves the server order and never
   await page.getByRole('button', { name: 'Dokončiť' }).click();
 
   await expect(page.getByRole('tablist', { name: 'Sekcie aplikácie' })).toBeVisible();
-  await expect(page.locator('.banner')).toContainText('Všetko je pripravené.');
+  await expect(page.locator('.banner')).toContainText('Pripravené');
   await expect(page.locator('.banner')).not.toContainText('Stiahnite si model na prepis reči.');
   expect((await savedSettings()).engineOrder).toEqual(['server']);
   expect(await server.admin({ cmd: 'devices' })).toMatchObject({ devices: [{ id: paired.deviceId }] });

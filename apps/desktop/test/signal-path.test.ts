@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pathWires, signalPathNodes, type PathInput, type PathNode, type PathNodeId } from '../src/renderer/home/signal-path';
+import { signalPathNodes, type PathInput, type PathNode, type PathNodeId } from '../src/renderer/home/signal-path';
 import type { TranscriptionRoute } from '../src/renderer/home/transcription-route';
 import type { AppStatus } from '../src/shared/app-status';
 import type { PermissionsStatus } from '../src/shared/permissions';
@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS, type Settings } from '../src/shared/settings';
 
 const STATUS: AppStatus = { hotkeyLabel: '⌥Space', mode: 'smart', modelReady: true, pairingNeeded: false, serverRepairNeeded: false, permissionsOk: true, paused: false };
 const GRANTED: PermissionsStatus = { microphone: 'granted', inputMonitoring: true, accessibility: true };
-const ROUTE: TranscriptionRoute = { state: 'ok', label: 'Server domáci-pc', detail: '38 ms · E2E', latencyMs: 38, target: { page: 'settings', section: 'engine' } };
+const ROUTE: TranscriptionRoute = { state: 'ok', label: 'Server domáci-pc', detail: '38 ms · E2E', summary: 'Server', target: { page: 'settings', section: 'engine' } };
 
 function input(patch: { status?: Partial<AppStatus>; settings?: Partial<Settings>; permissions?: PermissionsStatus | null; route?: TranscriptionRoute } = {}): PathInput {
   return {
@@ -61,7 +61,7 @@ describe('signalPathNodes', () => {
   });
 
   it('mirrors the transcription route', () => {
-    const route: TranscriptionRoute = { state: 'err', label: 'Lokálne · model chýba', detail: 'kliknite a opravte', latencyMs: null, target: { page: 'settings', section: 'local-model' } };
+    const route: TranscriptionRoute = { state: 'err', label: 'Lokálne · model chýba', detail: 'kliknite a opravte', summary: 'Nedostupný prepis', target: { page: 'settings', section: 'local-model' } };
 
     expect(node(signalPathNodes(input({ route })), 'transcription')).toMatchObject({ state: 'err', value: 'Lokálne · model chýba', target: { page: 'settings', section: 'local-model' } });
   });
@@ -80,19 +80,5 @@ describe('signalPathNodes', () => {
     expect(node(signalPathNodes(input({ settings: { insertion: 'clipboard' }, permissions: { ...GRANTED, accessibility: false } })), 'insertion')).toMatchObject({ state: 'ok', value: 'Iba skopírovať', meta: 'vložíte ručne' });
     expect(node(signalPathNodes(input({ permissions: { ...GRANTED, accessibility: false } })), 'insertion')).toMatchObject({ state: 'err', value: 'Chýba Prístupnosť' });
     expect(node(signalPathNodes(input({ permissions: { ...GRANTED, accessibility: false, platform: 'linux' } })), 'insertion')).toMatchObject({ state: 'ok' });
-  });
-});
-
-describe('pathWires', () => {
-  it('carries the signal until the first broken step', () => {
-    expect(pathWires(signalPathNodes(input()), false)).toEqual(['on', 'on', 'on', 'on']);
-    expect(pathWires(signalPathNodes(input({ status: { hotkeyLabel: null } })), false)).toEqual(['broken', 'dead', 'dead', 'dead']);
-    expect(pathWires(signalPathNodes(input({ permissions: { ...GRANTED, accessibility: false } })), false)).toEqual(['on', 'on', 'on', 'broken']);
-    expect(pathWires(signalPathNodes(input({ permissions: { ...GRANTED, microphone: 'denied' } })), false)).toEqual(['dead', 'dead', 'dead', 'dead']);
-  });
-
-  it('stays dark while dictation is paused', () => {
-    expect(pathWires(signalPathNodes(input({ status: { paused: true } })), true)).toEqual(['dead', 'dead', 'dead', 'dead']);
-    expect(pathWires([], false)).toEqual([]);
   });
 });

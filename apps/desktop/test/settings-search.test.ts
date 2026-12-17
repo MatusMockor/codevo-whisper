@@ -128,7 +128,7 @@ describe('command palette', () => {
   const entries = paletteEntries(MAC_GROUPS);
 
   it('lists the pages, the Prepis sections and every setting row', () => {
-    expect(entries.slice(0, 5).map((entry) => entry.title)).toEqual(['Domov', 'Stretnutia', 'Prepis', 'Nastavenia', 'Súkromie']);
+    expect(entries.slice(0, 6).map((entry) => entry.title)).toEqual(['Domov', 'Stretnutia', 'Prepis', 'História', 'Súkromie', 'Nastavenia']);
     expect(entries.filter((entry) => entry.group === 'Prepis').map((entry) => entry.target)).toEqual([
       { page: 'transcription', section: 'engine' },
       { page: 'transcription', section: 'server' },

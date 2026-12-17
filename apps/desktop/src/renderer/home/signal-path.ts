@@ -9,8 +9,6 @@ export type PathNodeId = 'microphone' | 'hotkey' | 'transcription' | 'ai' | 'ins
 
 export type PathNode = { id: PathNodeId; index: string; name: string; state: SignalState; value: string; keyLabel: string | null; meta: string; target: NavTarget };
 
-export type WireState = 'on' | 'dead' | 'broken';
-
 export type PathInput = { status: AppStatus; settings: Settings; permissions: PermissionsStatus | null; route: TranscriptionRoute };
 
 type NodeBody = Pick<PathNode, 'state' | 'value' | 'keyLabel' | 'meta'>;
@@ -126,21 +124,4 @@ export function signalPathNodes(input: PathInput): PathNode[] {
     ...spec.read(input),
     target: spec.target(input),
   }));
-}
-
-function wireState(alive: boolean, next: SignalState): WireState {
-  if (!alive) {
-    return 'dead';
-  }
-  return next === 'err' ? 'broken' : 'on';
-}
-
-export function pathWires(nodes: readonly PathNode[], paused: boolean): WireState[] {
-  const wires: WireState[] = [];
-  let alive = !paused && nodes[0]?.state !== 'err';
-  for (const node of nodes.slice(1)) {
-    wires.push(wireState(alive, node.state));
-    alive = alive && node.state !== 'err';
-  }
-  return wires;
 }

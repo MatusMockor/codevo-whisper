@@ -2,15 +2,14 @@ import { useRef, type KeyboardEvent } from 'react';
 import type { RailBadges } from '../home/readiness';
 import { PAGES, type PageDefinition, type PageId } from '../navigation';
 import { Led } from './Led';
-import { Logo } from './Logo';
+import { UpdateIndicator } from './UpdateIndicator';
 import { PageIcon } from './PageIcon';
-import { RailVersion } from './UpdateFooter';
 
 const STEP_BY_KEY: Partial<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
 
 const ATTENTION_ID = 'rail-attention';
 
-type RailProps = { selected: PageId; badges: RailBadges; onSelect: (page: PageId) => void };
+type RailProps = { selected: PageId; badges: RailBadges; onSelect: (page: PageId) => void; onUpdate: () => void };
 
 type RailTabProps = { page: PageDefinition; selected: boolean; badge: RailBadges[PageId]; register: (element: HTMLButtonElement | null) => void; onSelect: () => void };
 
@@ -46,7 +45,7 @@ function RailTab({ page, selected, badge, register, onSelect }: RailTabProps) {
   );
 }
 
-export function Rail({ selected, badges, onSelect }: RailProps) {
+export function Rail({ selected, badges, onSelect, onUpdate }: RailProps) {
   const tabs = useRef(new Map<PageId, HTMLButtonElement>());
 
   function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
@@ -77,7 +76,10 @@ export function Rail({ selected, badges, onSelect }: RailProps) {
   return (
     <aside className="rail">
       <div className="rail-logo">
-        <Logo />
+        <svg width="29" height="29" viewBox="0 0 30 30" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.3" strokeLinecap="round">
+          <path d="M2 11v4m5-9v13m5-8v13m5-10v7m5-13v8m5-12v5" />
+        </svg>
+        Vesper
       </div>
       <div className="nav" role="tablist" aria-orientation="vertical" aria-label="Sekcie aplikácie" onKeyDown={moveFocus}>
         {PAGES.map((page) => (
@@ -87,7 +89,7 @@ export function Rail({ selected, badges, onSelect }: RailProps) {
       <span id={ATTENTION_ID} className="visually-hidden">
         Vyžaduje pozornosť
       </span>
-      <RailVersion />
+      <UpdateIndicator onOpen={onUpdate} />
     </aside>
   );
 }

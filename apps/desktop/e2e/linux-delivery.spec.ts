@@ -45,8 +45,8 @@ test('built Linux app pastes native dictation and replays through the native sho
     xdo('keydown', 'Control_L'); xdo('keydown', 'F12');
     await new Promise((resolve) => setTimeout(resolve, 6500));
     xdo('keyup', 'F12'); xdo('keyup', 'Control_L');
-    await expect.poll(() => page.evaluate(() => window.codevo.getLastTranscript()), { timeout: 120_000 }).toEqual(expect.any(String));
-    const transcript = await page.evaluate(() => window.codevo.getLastTranscript());
+    await expect.poll(() => page.evaluate(async () => (await window.codevo.getLastTranscript())?.text ?? null), { timeout: 120_000 }).toEqual(expect.any(String));
+    const transcript = await page.evaluate(async () => (await window.codevo.getLastTranscript())?.text ?? null);
     expect(transcript?.length).toBeGreaterThan(0);
     await expect.poll(() => command('text'), { timeout: 15_000 }).toEqual({ texts: [transcript, '', ''] });
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('original clipboard');

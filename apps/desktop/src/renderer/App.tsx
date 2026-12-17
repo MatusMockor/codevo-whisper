@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type Ref } from 'react';
 import { panelId, Rail, tabId } from './components/Rail';
-import { StatusBar } from './components/StatusBar';
+import { HistoryPanel } from './components/HistoryPanel';
 import { railBadges } from './home/readiness';
 import { useDictation, type Dictation } from './home/use-dictation';
 import { isPageOnly, pageDefinition, pageFromHash, type NavTarget, type PageId } from './navigation';
@@ -29,6 +29,9 @@ function PageContent({ target, dictation, onNavigate, onOpenPalette }: PageConte
   if (target.page === 'home') {
     return <Home dictation={dictation} onNavigate={onNavigate} />;
   }
+  if (target.page === 'history') {
+    return <div className="page"><HistoryPanel /></div>;
+  }
   if (target.page === 'meetings') {
     return <Meetings onNavigate={onNavigate} />;
   }
@@ -44,7 +47,7 @@ function PageContent({ target, dictation, onNavigate, onOpenPalette }: PageConte
 function PageHead({ page, heading }: { page: PageId; heading: Ref<HTMLHeadingElement> }) {
   const { label, title, lead } = pageDefinition(page);
   return (
-    <div className="phead">
+    <div className={page === 'home' || page === 'history' ? 'visually-hidden' : 'phead'}>
       <div>
         {title !== label && <p className="kick">{label}</p>}
         <h1 ref={heading} tabIndex={-1}>
@@ -52,7 +55,6 @@ function PageHead({ page, heading }: { page: PageId; heading: Ref<HTMLHeadingEle
         </h1>
         {lead !== undefined && <p className="sub">{lead}</p>}
       </div>
-      {page === 'home' && <span className="label-mono">Kliknite na uzol a upravte ho</span>}
     </div>
   );
 }
@@ -84,14 +86,9 @@ function Shell() {
   usePaletteShortcut(togglePalette);
 
   return (
-    <div className="shell">
-      {INSET_TITLE_BAR && (
-        <header className="tbar">
-          <span className="ttl">Codevo Whisper</span>
-        </header>
-      )}
+    <div className={INSET_TITLE_BAR ? 'shell inset' : 'shell'}>
       <div className="body">
-        <Rail selected={target.page} badges={badges} onSelect={(page) => setTarget({ page })} />
+        <Rail selected={target.page} badges={badges} onSelect={(page) => setTarget({ page })} onUpdate={() => navigate({ page: 'settings', setting: 'updates' })} />
         <main className="main">
           <section key={target.page} className="panel" role="tabpanel" id={panelId(target.page)} aria-labelledby={tabId(target.page)}>
             <PageHead page={target.page} heading={heading} />
@@ -99,7 +96,6 @@ function Shell() {
           </section>
         </main>
       </div>
-      <StatusBar dictation={dictation} />
       <CommandPalette request={palette} entries={PALETTE_ENTRIES} onClose={() => setPalette(null)} onRun={runEntry} />
     </div>
   );

@@ -76,8 +76,8 @@ test('the stored files list names every file and keeps the history rules one cli
   await page.getByText('Ako funguje história prepisov').click();
   await expect(rule).toBeVisible();
 
-  await page.getByRole('button', { name: 'Otvoriť históriu na stránke Domov' }).click();
-  await expect(page.getByRole('tab', { name: 'Domov' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: 'Otvoriť históriu prepisov' }).click();
+  await expect(page.getByRole('tab', { name: 'História' })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('the statistics link opens the reset setting directly', async () => {
